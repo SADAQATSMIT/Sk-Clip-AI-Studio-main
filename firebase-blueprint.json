@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated SK Clip AI Studio creator profile, subscription tier, and language/voice defaults.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Creator display name." },
+        "email": { "type": "string", "description": "Creator email address (private to owner)." },
+        "plan": { "type": "string", "enum": ["FREE", "PREMIUM"], "description": "Active studio plan." },
+        "defaultSourceLang": { "type": "string", "enum": ["ENGLISH", "URDU", "HINDI"], "description": "Default source language." },
+        "defaultTargetLang": { "type": "string", "enum": ["ENGLISH", "URDU", "HINDI"], "description": "Default translation target language." },
+        "preferredVoice": { "type": "string", "enum": ["STUDIO_PRO", "WARM_NARRATOR", "ENERGETIC_HOST", "NEWS_ANCHOR"], "description": "Preferred AI voice-over style." },
+        "autoCaptionsEnabled": { "type": "boolean", "description": "Whether captions are enabled by default." },
+        "speechRate": { "type": "number", "description": "Voice-over playback speech rate multiplier (0.5 to 2.0)." },
+        "totalExports": { "type": "integer", "description": "Total completed exports count." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": ["userId", "displayName", "plan", "defaultSourceLang", "defaultTargetLang", "preferredVoice", "autoCaptionsEnabled", "speechRate", "totalExports", "createdAt", "updatedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "User video editing project containing metadata, manual trim/edit settings, translation, and voice-over script.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Project title." },
+        "description": { "type": "string", "description": "Optional project summary or notes." },
+        "videoUri": { "type": "string", "description": "Picked local media URI reference." },
+        "videoFileName": { "type": "string", "description": "Display filename of the video." },
+        "durationMs": { "type": "integer", "description": "Video duration in milliseconds." },
+        "sourceLanguage": { "type": "string", "enum": ["ENGLISH", "URDU", "HINDI"] },
+        "targetLanguage": { "type": "string", "enum": ["ENGLISH", "URDU", "HINDI"] },
+        "status": { "type": "string", "enum": ["DRAFT", "UPLOADED", "PROCESSING", "READY", "EXPORTED"] },
+        "trimStartMs": { "type": "integer", "description": "Manual trim start in milliseconds." },
+        "trimEndMs": { "type": "integer", "description": "Manual trim end in milliseconds." },
+        "playbackSpeed": { "type": "number", "description": "Playback speed multiplier (0.25 to 3.0)." },
+        "audioMuted": { "type": "boolean", "description": "Whether original audio track is muted." },
+        "brightness": { "type": "number", "description": "Color brightness adjustment (-1.0 to 1.0)." },
+        "aspectRatio": { "type": "string", "enum": ["RATIO_9_16", "RATIO_16_9", "RATIO_1_1"] },
+        "transcriptText": { "type": "string", "description": "Source transcript text." },
+        "translatedText": { "type": "string", "description": "Translated script text." },
+        "voiceOverScript": { "type": "string", "description": "Polished AI voice-over narration script." },
+        "voiceStyle": { "type": "string", "enum": ["STUDIO_PRO", "WARM_NARRATOR", "ENERGETIC_HOST", "NEWS_ANCHOR"] },
+        "captionStyle": { "type": "string", "enum": ["BASIC", "NEON_GLOW", "KARAOKE", "CINEMA"] },
+        "clipCount": { "type": "integer", "description": "Cached clip count." },
+        "subtitleCount": { "type": "integer", "description": "Cached subtitle segment count." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": ["userId", "title", "durationMs", "sourceLanguage", "targetLanguage", "status", "trimStartMs", "trimEndMs", "playbackSpeed", "audioMuted", "brightness", "aspectRatio", "voiceStyle", "captionStyle", "clipCount", "subtitleCount", "createdAt", "updatedAt"]
+    },
+    "VideoClip": {
+      "title": "VideoClip",
+      "description": "Automatic AI highlight clip or manually trimmed segment belonging to a VideoProject.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "hookSummary": { "type": "string" },
+        "startMs": { "type": "integer" },
+        "endMs": { "type": "integer" },
+        "viralScore": { "type": "integer" },
+        "origin": { "type": "string", "enum": ["AUTO_AI", "MANUAL"] },
+        "language": { "type": "string", "enum": ["ENGLISH", "URDU", "HINDI"] },
+        "selected": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "title", "startMs", "endMs", "viralScore", "origin", "language", "selected", "createdAt", "updatedAt"]
+    },
+    "SubtitleSegment": {
+      "title": "SubtitleSegment",
+      "description": "Timestamped subtitle cue with original and translated text.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "index": { "type": "integer" },
+        "startMs": { "type": "integer" },
+        "endMs": { "type": "integer" },
+        "originalText": { "type": "string" },
+        "translatedText": { "type": "string" },
+        "language": { "type": "string", "enum": ["ENGLISH", "URDU", "HINDI"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "index", "startMs", "endMs", "originalText", "language", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only user profile, plan, and default language/voice settings."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "VideoProject" },
+      "description": "Owner-only video projects and editing metadata."
+    },
+    "/users/{userId}/projects/{projectId}/clips/{clipId}": {
+      "schema": { "$ref": "VideoClip" },
+      "description": "Owner-only AI highlight and manual clips for a project."
+    },
+    "/users/{userId}/projects/{projectId}/subtitles/{subtitleId}": {
+      "schema": { "$ref": "SubtitleSegment" },
+      "description": "Owner-only timestamped subtitle segments for a project."
+    }
+  }
+}
