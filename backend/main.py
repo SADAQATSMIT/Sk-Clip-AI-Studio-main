@@ -1,0 +1,521 @@
+"""SK Clip AI Studio — FastAPI Backend Server.
+
+Endpoints:
+  GET  /health                          Honest service capability check
+  POST /api/v1/projects/upload          Upload video, probe metadata, generate thumbnail
+  POST /api/v1/media/from-url           Legal/supported URL ingestion via yt-dlp
+  POST /api/v1/media/{id}/transcode     FFmpeg H.264/AAC browser-compatible MP4
+  GET  /api/v1/media/{id}/file          Stream uploaded/transcoded video
+  GET  /api/v1/media/{id}/thumbnail     Serve generated JPEG thumbnail
+  POST /api/v1/projects/analyze         Transcribe (faster-whisper) & detect candidate clips
+  POST /api/v1/clips/render             Cut & render real MP4 clips via FFmpeg
+  POST /api/v1/translate                Translate text (GEMINI_API_KEY or deep-translator)
+  POST /api/v1/tts                      Generate neural speech audio (edge-tts)
+  POST /api/v1/export/zip               Package rendered MP4 clips + SRT/VTT into ZIP
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+import shutil
+import tempfile
+import uuid
+import zipfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
+
+import httpx
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
+
+from media_engine import (
+    cut_clip_mp4,
+    detect_energy_highlights,
+    generate_thumbnail,
+    probe_media,
+    run_cmd,
+    safe_id,
+    tool_available,
+    transcode_browser_mp4,
+    write_srt_two_line,
+)
+
+DATA_DIR = Path(os.getenv("SK_DATA_DIR", "./data")).resolve()
+MEDIA_DIR = DATA_DIR / "media"
+EXPORT_DIR = DATA_DIR / "exports"
+MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+MAX_UPLOAD_BYTES = int(os.getenv("SK_MAX_UPLOAD_MB", "500")) * 1024 * 1024
+ALLOWED_EXTS = {".mp4", ".mov", ".webm", ".m4v", ".mkv", ".ogv", ".ogg", ".avi", ".mp3", ".wav"}
+
+EDGE_TTS_VOICES: Dict[str, Dict[str, str]] = {
+    "Urdu": {"male": "ur-PK-AsadNeural", "female": "ur-PK-UzmaNeural"},
+    "English": {"male": "en-US-AndrewNeural", "female": "en-US-AvaNeural"},
+    "Hindi": {"male": "hi-IN-MadhurNeural", "female": "hi-IN-SwaraNeural"},
+    "Arabic": {"male": "ar-SA-HamedNeural", "female": "ar-SA-ZariyahNeural"},
+    "Sindhi": {"male": "ur-PK-AsadNeural", "female": "ur-PK-UzmaNeural"},
+    "Spanish": {"male": "es-ES-AlvaroNeural", "female": "es-ES-ElviraNeural"},
+    "French": {"male": "fr-FR-HenriNeural", "female": "fr-FR-DeniseNeural"},
+    "German": {"male": "de-DE-ConradNeural", "female": "de-DE-KatjaNeural"},
+    "Russian": {"male": "ru-RU-DmitryNeural", "female": "ru-RU-SvetlanaNeural"},
+    "Chinese": {"male": "zh-CN-YunxiNeural", "female": "zh-CN-XiaoxiaoNeural"},
+    "Japanese": {"male": "ja-JP-KeitaNeural", "female": "ja-JP-NanamiNeural"},
+    "Korean": {"male": "ko-KR-InJoonNeural", "female": "ko-KR-SunHiNeural"},
+    "Turkish": {"male": "tr-TR-AhmetNeural", "female": "tr-TR-EmelNeural"},
+    "Portuguese": {"male": "pt-BR-AntonioNeural", "female": "pt-BR-FranciscaNeural"},
+    "Bengali": {"male": "bn-BD-PradeepNeural", "female": "bn-BD-NabanitaNeural"},
+    "Punjabi": {"male": "pa-IN-OjasNeural", "female": "pa-IN-GurpreetNeural"},
+}
+
+LANG_ISO: Dict[str, str] = {
+    "English": "en", "Urdu": "ur", "Hindi": "hi", "Arabic": "ar", "Sindhi": "sd",
+    "Spanish": "es", "French": "fr", "German": "de", "Russian": "ru", "Chinese": "zh-CN",
+    "Japanese": "ja", "Korean": "ko", "Turkish": "tr", "Portuguese": "pt",
+    "Bengali": "bn", "Punjabi": "pa",
+}
+
+app = FastAPI(title="SK Clip AI Studio API", version="2.0.0")
+
+cors_raw = os.getenv("SK_CORS_ORIGINS", "*")
+cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()] or ["*"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def has_pkg(mod_name: str) -> bool:
+    try:
+        __import__(mod_name)
+        return True
+    except Exception:
+        return False
+
+
+def validate_public_url(url: str) -> str:
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(status_code=400, detail="Only valid http:// or https:// URLs are allowed.")
+    host = parsed.hostname.lower()
+    if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".local"):
+        raise HTTPException(status_code=400, detail="Local/private URLs are not allowed.")
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            raise HTTPException(status_code=400, detail="Private IP URLs are blocked.")
+    except ValueError:
+        pass
+    return url.strip()
+
+
+def media_path(media_id: str) -> Path:
+    mid = safe_id(media_id, "")
+    if not mid:
+        raise HTTPException(status_code=400, detail="Invalid media ID.")
+    matches = sorted(MEDIA_DIR.glob(f"{mid}.*"))
+    for p in matches:
+        if p.suffix.lower() not in (".jpg", ".jpeg", ".json", ".srt"):
+            return p
+    raise HTTPException(status_code=404, detail="Media file not found on server.")
+
+
+def load_meta(media_id: str) -> Dict[str, Any]:
+    meta_file = MEDIA_DIR / f"{safe_id(media_id)}.json"
+    if not meta_file.exists():
+        return {}
+    return json.loads(meta_file.read_text(encoding="utf-8"))
+
+
+def save_meta(media_id: str, meta: Dict[str, Any]) -> None:
+    meta_file = MEDIA_DIR / f"{safe_id(media_id)}.json"
+    meta_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+
+@app.get("/health")
+def health() -> Dict[str, Any]:
+    gemini_key_present = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    return {
+        "status": "ok",
+        "version": "2.0.0",
+        "services": {
+            "ffmpeg": tool_available("ffmpeg"),
+            "ffprobe": tool_available("ffprobe"),
+            "yt_dlp": has_pkg("yt_dlp") or tool_available("yt-dlp"),
+            "faster_whisper": has_pkg("faster_whisper"),
+            "edge_tts": has_pkg("edge_tts"),
+            "deep_translator": has_pkg("deep_translator"),
+            "gemini_translate": gemini_key_present,
+        },
+    }
+
+
+@app.post("/api/v1/projects/upload")
+async def upload_media(file: UploadFile = File(...)) -> Dict[str, Any]:
+    orig_name = Path(file.filename or "upload.mp4").name
+    ext = Path(orig_name).suffix.lower()
+    if ext not in ALLOWED_EXTS:
+        raise HTTPException(status_code=400, detail=f"Unsupported file extension: {ext}")
+
+    mid = f"m_{uuid.uuid4().hex[:12]}"
+    dest = MEDIA_DIR / f"{mid}{ext}"
+    total = 0
+    try:
+        with dest.open("wb") as out:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_UPLOAD_BYTES:
+                    out.close()
+                    dest.unlink(missing_ok=True)
+                    raise HTTPException(status_code=413, detail=f"File exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
+                out.write(chunk)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail=f"Upload failed: {exc}") from exc
+
+    info = probe_media(dest) if tool_available("ffprobe") else {"size": total, "duration": 0.0, "width": 0, "height": 0, "browserCompatible": True}
+    thumb_path = MEDIA_DIR / f"{mid}.jpg"
+    has_thumb = generate_thumbnail(dest, thumb_path, at_sec=min(1.0, max(0.0, info.get("duration", 0) * 0.1)))
+
+    meta = {
+        "mediaId": mid,
+        "originalName": orig_name,
+        "extension": ext,
+        "hasThumbnail": has_thumb,
+        "fileUrl": f"/api/v1/media/{mid}/file",
+        "thumbnailUrl": f"/api/v1/media/{mid}/thumbnail" if has_thumb else None,
+        **info,
+    }
+    save_meta(mid, meta)
+    return meta
+
+
+class UrlIngestRequest(BaseModel):
+    url: str = Field(..., min_length=8, max_length=2000)
+
+
+@app.post("/api/v1/media/from-url")
+def ingest_from_url(req: UrlIngestRequest) -> Dict[str, Any]:
+    url = validate_public_url(req.url)
+    if not (tool_available("yt-dlp") or has_pkg("yt_dlp")):
+        raise HTTPException(
+            status_code=503,
+            detail="yt-dlp is not installed on this backend server. Install yt-dlp or upload the video file directly (only use links you have rights to download).",
+        )
+    mid = f"m_{uuid.uuid4().hex[:12]}"
+    out_tmpl = str(MEDIA_DIR / f"{mid}.%(ext)s")
+    cmd = ["yt-dlp"] if tool_available("yt-dlp") else ["python3", "-m", "yt_dlp"]
+    cmd += [
+        "--no-playlist",
+        "--max-filesize", f"{MAX_UPLOAD_BYTES // (1024 * 1024)}M",
+        "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
+        "--merge-output-format", "mp4",
+        "-o", out_tmpl,
+        "--print-json",
+        url,
+    ]
+    proc = run_cmd(cmd, timeout=300)
+    if proc.returncode != 0:
+        err = (proc.stderr or "Could not fetch video URL.").strip()[-400:]
+        raise HTTPException(status_code=422, detail=f"URL download failed (platform may restrict access or DRM is enabled): {err}")
+
+    try:
+        yt_meta = json.loads(proc.stdout.strip().splitlines()[-1])
+    except Exception:
+        yt_meta = {}
+    actual = media_path(mid)
+    info = probe_media(actual) if tool_available("ffprobe") else {"size": actual.stat().st_size, "duration": float(yt_meta.get("duration") or 0)}
+    thumb_path = MEDIA_DIR / f"{mid}.jpg"
+    has_thumb = generate_thumbnail(actual, thumb_path, at_sec=min(1.0, max(0.0, info.get("duration", 0) * 0.1)))
+
+    meta = {
+        "mediaId": mid,
+        "originalName": yt_meta.get("title") or actual.name,
+        "sourceUrl": url,
+        "extension": actual.suffix.lower(),
+        "hasThumbnail": has_thumb,
+        "fileUrl": f"/api/v1/media/{mid}/file",
+        "thumbnailUrl": f"/api/v1/media/{mid}/thumbnail" if has_thumb else None,
+        **info,
+    }
+    save_meta(mid, meta)
+    return meta
+
+
+@app.post("/api/v1/media/{media_id}/transcode")
+def transcode_media(media_id: str) -> Dict[str, Any]:
+    if not tool_available("ffmpeg"):
+        raise HTTPException(status_code=503, detail="FFmpeg is not installed on the server.")
+    src = media_path(media_id)
+    new_id = f"{safe_id(media_id)}_h264"
+    dest = MEDIA_DIR / f"{new_id}.mp4"
+    transcode_browser_mp4(src, dest)
+    info = probe_media(dest)
+    thumb_path = MEDIA_DIR / f"{new_id}.jpg"
+    has_thumb = generate_thumbnail(dest, thumb_path, at_sec=1.0)
+    orig_meta = load_meta(media_id)
+    meta = {
+        "mediaId": new_id,
+        "originalName": f"{Path(orig_meta.get('originalName', src.name)).stem}_compatible.mp4",
+        "extension": ".mp4",
+        "hasThumbnail": has_thumb,
+        "fileUrl": f"/api/v1/media/{new_id}/file",
+        "thumbnailUrl": f"/api/v1/media/{new_id}/thumbnail" if has_thumb else None,
+        **info,
+    }
+    save_meta(new_id, meta)
+    return meta
+
+
+@app.get("/api/v1/media/{media_id}/file")
+def get_media_file(media_id: str) -> FileResponse:
+    p = media_path(media_id)
+    return FileResponse(p, filename=p.name)
+
+
+@app.get("/api/v1/media/{media_id}/thumbnail")
+def get_media_thumbnail(media_id: str) -> FileResponse:
+    p = MEDIA_DIR / f"{safe_id(media_id)}.jpg"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Thumbnail not found.")
+    return FileResponse(p, media_type="image/jpeg")
+
+
+class AnalyzeRequest(BaseModel):
+    mediaId: str
+    clipCount: int = Field(default=5, ge=1, le=50)
+    targetDurationSec: float = Field(default=30.0, ge=5.0, le=600.0)
+    sourceLanguage: str = "Auto"
+
+
+@app.post("/api/v1/projects/analyze")
+def analyze_project(req: AnalyzeRequest) -> Dict[str, Any]:
+    src = media_path(req.mediaId)
+    info = probe_media(src) if tool_available("ffprobe") else {}
+    cues: List[Dict[str, Any]] = []
+    detected_lang: Optional[str] = None
+    transcript_engine = "none"
+
+    if has_pkg("faster_whisper"):
+        from faster_whisper import WhisperModel  # type: ignore
+        model_name = os.getenv("SK_WHISPER_MODEL", "base")
+        model = WhisperModel(model_name, compute_type="int8")
+        lang_code = None if req.sourceLanguage in ("Auto", "", None) else LANG_ISO.get(req.sourceLanguage)
+        segments, w_info = model.transcribe(str(src), language=lang_code, word_timestamps=True)
+        detected_lang = getattr(w_info, "language", None)
+        transcript_engine = f"faster-whisper ({model_name})"
+        for seg in segments:
+            words = [
+                {"word": w.word.strip(), "start": round(w.start, 2), "end": round(w.end, 2)}
+                for w in (getattr(seg, "words", None) or [])
+                if w.word and w.word.strip()
+            ]
+            cues.append({
+                "id": f"cue_{uuid.uuid4().hex[:8]}",
+                "start": round(float(seg.start), 2),
+                "end": round(float(seg.end), 2),
+                "text": seg.text.strip(),
+                "words": words,
+            })
+
+    clips = detect_energy_highlights(src, req.clipCount, req.targetDurationSec) if tool_available("ffprobe") else []
+    return {
+        "mediaId": req.mediaId,
+        "mediaInfo": info,
+        "detectedLanguage": detected_lang,
+        "transcriptEngine": transcript_engine,
+        "cues": cues,
+        "clips": clips,
+        "note": (
+            "Real transcription complete."
+            if transcript_engine != "none"
+            else "faster-whisper is not installed; returned duration-based segments with no fake AI scores."
+        ),
+    }
+
+
+class ClipSpec(BaseModel):
+    id: Optional[str] = None
+    title: str = "Clip"
+    start: float = Field(..., ge=0)
+    end: float = Field(..., gt=0)
+    aspectRatio: str = "9:16"
+    layoutMode: str = "fullscreen"
+    customW: int = 4
+    customH: int = 5
+    speed: float = 1.0
+
+
+class RenderClipsRequest(BaseModel):
+    mediaId: str
+    resolution: str = "720p"
+    origVolume: float = Field(default=1.0, ge=0.0, le=2.0)
+    dubAudioMediaId: Optional[str] = None
+    dubVolume: float = Field(default=1.0, ge=0.0, le=2.0)
+    cues: List[Dict[str, Any]] = Field(default_factory=list)
+    burnCaptions: bool = False
+    clips: List[ClipSpec]
+
+
+@app.post("/api/v1/clips/render")
+def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
+    if not tool_available("ffmpeg"):
+        raise HTTPException(status_code=503, detail="FFmpeg is not installed on the server.")
+    src = media_path(req.mediaId)
+    info = probe_media(src)
+    dub_path = media_path(req.dubAudioMediaId) if req.dubAudioMediaId else None
+
+    job_id = f"job_{uuid.uuid4().hex[:10]}"
+    job_dir = EXPORT_DIR / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    rendered = []
+
+    for idx, clip in enumerate(req.clips, start=1):
+        out_name = f"{idx:02d}_{safe_id(clip.title, 'clip')}.mp4"
+        out_path = job_dir / out_name
+        srt_path = None
+        if req.burnCaptions and req.cues:
+            shifted = []
+            for c in req.cues:
+                cs, ce = float(c.get("start", 0)), float(c.get("end", 0))
+                if ce > clip.start and cs < clip.end:
+                    shifted.append({
+                        "start": max(0.0, cs - clip.start),
+                        "end": min(clip.end - clip.start, ce - clip.start),
+                        "text": c.get("text", ""),
+                    })
+            if shifted:
+                srt_path = job_dir / f"{idx:02d}.srt"
+                write_srt_two_line(shifted, srt_path)
+
+        cut_clip_mp4(
+            src=src,
+            dest=out_path,
+            start_sec=clip.start,
+            end_sec=clip.end,
+            aspect_ratio=clip.aspectRatio,
+            layout_mode=clip.layoutMode,
+            resolution=req.resolution,
+            custom_w=clip.customW,
+            custom_h=clip.customH,
+            src_w=info.get("width", 0),
+            src_h=info.get("height", 0),
+            speed=clip.speed,
+            dub_audio=dub_path,
+            orig_volume=req.origVolume,
+            dub_volume=req.dubVolume,
+            subtitle_srt=srt_path,
+        )
+        rendered.append({
+            "clipId": clip.id or f"clip_{idx}",
+            "title": clip.title,
+            "filename": out_name,
+            "size": out_path.stat().st_size,
+            "downloadUrl": f"/api/v1/exports/{job_id}/{out_name}",
+        })
+
+    zip_path = job_dir / "sk-clip-bundle.zip"
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
+        for item in rendered:
+            zf.write(job_dir / item["filename"], arcname=item["filename"])
+        if req.cues:
+            full_srt = job_dir / "captions.srt"
+            write_srt_two_line(req.cues, full_srt)
+            zf.write(full_srt, arcname="captions.srt")
+
+    return {
+        "jobId": job_id,
+        "clips": rendered,
+        "zipUrl": f"/api/v1/exports/{job_id}/sk-clip-bundle.zip",
+    }
+
+
+@app.get("/api/v1/exports/{job_id}/{filename}")
+def download_export(job_id: str, filename: str) -> FileResponse:
+    jdir = (EXPORT_DIR / safe_id(job_id)).resolve()
+    target = (jdir / Path(filename).name).resolve()
+    if not str(target).startswith(str(jdir)) or not target.exists():
+        raise HTTPException(status_code=404, detail="Export file not found.")
+    return FileResponse(target, filename=target.name)
+
+
+class TranslateRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=25000)
+    sourceLanguage: str = "Auto"
+    targetLanguage: str = "Urdu"
+
+
+@app.post("/api/v1/translate")
+async def translate_text(req: TranslateRequest) -> Dict[str, Any]:
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        prompt = (
+            f"Translate the following text accurately into {req.targetLanguage}. "
+            f"Preserve natural spoken tone suitable for video dubbing and subtitles. "
+            f"Return only the translated text.\n\n{req.text}"
+        )
+        async with httpx.AsyncClient(timeout=60) as client:
+            res = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}",
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+            )
+        if res.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"Gemini translation error: {res.text[:300]}")
+        data = res.json()
+        translated = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        return {"translatedText": translated, "provider": "gemini"}
+
+    if has_pkg("deep_translator"):
+        from deep_translator import GoogleTranslator  # type: ignore
+        src_iso = "auto" if req.sourceLanguage in ("Auto", "", None) else LANG_ISO.get(req.sourceLanguage, "auto")
+        tgt_iso = LANG_ISO.get(req.targetLanguage, "ur")
+        translated = GoogleTranslator(source=src_iso, target=tgt_iso).translate(req.text)
+        return {"translatedText": translated, "provider": "deep-translator"}
+
+    raise HTTPException(
+        status_code=503,
+        detail="No translation provider configured on the backend. Set GEMINI_API_KEY in server env or install deep-translator.",
+    )
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=10000)
+    language: str = "Urdu"
+    gender: str = "male"
+    rate: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
+@app.post("/api/v1/tts")
+async def synthesize_tts(req: TtsRequest) -> Dict[str, Any]:
+    if not has_pkg("edge_tts"):
+        raise HTTPException(status_code=503, detail="edge-tts is not installed on the server.")
+    import edge_tts  # type: ignore
+
+    pair = EDGE_TTS_VOICES.get(req.language, EDGE_TTS_VOICES["English"])
+    voice = pair.get("female" if req.gender == "female" else "male", pair["male"])
+    pct = int(round((req.rate - 1.0) * 100))
+    rate_str = f"+{pct}%" if pct >= 0 else f"{pct}%"
+
+    mid = f"tts_{uuid.uuid4().hex[:10]}"
+    out_path = MEDIA_DIR / f"{mid}.mp3"
+    comm = edge_tts.Communicate(req.text, voice=voice, rate=rate_str)
+    await comm.save(str(out_path))
+    return {
+        "mediaId": mid,
+        "voice": voice,
+        "audioUrl": f"/api/v1/media/{mid}/file",
+        "size": out_path.stat().st_size,
+    }

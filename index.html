@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SK Clip AI Studio — Create. Clip. Translate. Share.</title>
-  <meta name="description" content="SK Clip AI Studio — Modern AI video clipping, manual editing, caption studio, multilingual translation, and export platform." />
+  <meta name="description" content="SK Clip AI Studio — Complete all-in-one AI video clipping, translation, dubbing, caption studio, and editing workspace." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700;800&family=Montserrat:wght@600;800;900&family=Noto+Naskh+Arabic:wght@500;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Poppins:wght@500;700;800&family=Roboto:wght@500;700;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-void: #02050c;
@@ -797,17 +800,36 @@
       pointer-events: none;
     }
 
-    /* Live Caption Overlay */
+    /* Live Caption Overlay (strict max 2 lines, zero overflow) */
     .caption-overlay {
       position: absolute;
       z-index: 6;
       max-width: 90%;
+      width: fit-content;
       padding: 6px 12px;
       border-radius: 8px;
       pointer-events: none;
-      line-height: 1.28;
+      line-height: 1.32;
       word-break: break-word;
+      overflow-wrap: anywhere;
       transform: translate(-50%, -50%);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-sizing: border-box;
+    }
+    .caption-overlay.caption-rtl {
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.65;
+    }
+    .caption-word-active {
+      background: linear-gradient(135deg, #00e5ff, #3b82f6);
+      color: #02050c;
+      padding: 0 4px;
+      border-radius: 4px;
     }
 
     .caption-keyword {
@@ -997,6 +1019,169 @@
     .view { display: none; }
     .view.active { display: block; animation: fadeInView 0.2s ease; }
     @keyframes fadeInView { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Collapsible Desktop Sidebar */
+    .sidebar { transition: width 0.2s ease, padding 0.2s ease; }
+    .main-area { transition: margin-left 0.2s ease; }
+    .sidebar-collapse-btn {
+      display: none;
+      margin-left: auto;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-soft);
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sidebar-collapse-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    @media (min-width: 900px) {
+      .sidebar-collapse-btn { display: inline-flex; }
+      body.sidebar-collapsed .sidebar { width: 76px; padding: 16px 10px; }
+      body.sidebar-collapsed .main-area { margin-left: 76px; }
+      body.sidebar-collapsed .brand-text,
+      body.sidebar-collapsed .nav-group-label,
+      body.sidebar-collapsed .nav-item span,
+      body.sidebar-collapsed .sidebar-footer .muted { display: none; }
+      body.sidebar-collapsed .brand { flex-direction: column; padding: 4px 0 14px; gap: 10px; }
+      body.sidebar-collapsed .sidebar-collapse-btn { margin-left: 0; }
+      body.sidebar-collapsed .sidebar-collapse-btn svg { transform: rotate(180deg); }
+      body.sidebar-collapsed .nav-item { justify-content: center; padding: 11px 0; }
+      body.sidebar-collapsed .sidebar-footer .status-chip { padding: 6px; font-size: 0; justify-content: center; }
+      body.sidebar-collapsed .sidebar-footer .status-chip .dot { margin: 0; }
+    }
+
+    /* All-in-One Workspace Vertical Stepper & Section Cards */
+    .ws-stepper {
+      position: sticky;
+      top: var(--topbar-h);
+      z-index: 25;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 4px;
+      margin: -6px -4px 4px;
+      background: rgba(5, 10, 24, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(30, 47, 86, 0.7);
+      scrollbar-width: thin;
+    }
+    .ws-step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #081026;
+      color: var(--text-soft);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 36px;
+    }
+    .ws-step-pill:hover { border-color: var(--cyan); color: #fff; }
+    .ws-step-pill.active { background: rgba(0, 229, 255, 0.16); border-color: var(--cyan); color: var(--cyan); }
+    .ws-step-pill.done { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .ws-step-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(59, 130, 246, 0.22);
+      color: var(--cyan);
+      font-size: 10.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+    }
+    .ws-step-pill.done .ws-step-dot { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+    .ws-section { scroll-margin-top: calc(var(--topbar-h) + 64px); }
+    .ws-sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(30, 47, 86, 0.65);
+    }
+    .ws-sec-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .ws-sec-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--grad-brand);
+      color: #02050c;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Professional Font Library Preview Grid */
+    .font-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .font-card {
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #071024;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .font-card:hover { border-color: var(--cyan); }
+    .font-card.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.12); }
+    .font-card-sample { font-size: 15px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .font-card-meta { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-sans); }
+
+    /* Service Health Grid */
+    .service-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .url-ingest-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .url-ingest-row .input { flex: 1; min-width: 200px; }
+    .thumb-preview {
+      width: 112px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #000;
+      flex-shrink: 0;
+    }
+    .check-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #081026;
+      font-size: 12px;
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .check-chip input { width: 15px; height: 15px; }
   </style>
 </head>
 <body>
@@ -1017,10 +1202,13 @@
           <text x="9" y="42" font-family="system-ui, -apple-system, Arial, sans-serif" font-weight="900" font-size="25" fill="url(#skGrad1)">SK</text>
           <path d="M46 21L57 32L46 43V21Z" fill="#00e5ff"/>
         </svg>
-        <div>
+        <div class="brand-text">
           <div class="brand-title">SK Clip AI Studio</div>
           <div class="brand-tag">Create. Clip. Translate. Share.</div>
         </div>
+        <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" title="Collapse / Expand Sidebar" aria-label="Toggle sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
       </div>
 
       <div id="sidebarNav"></div>
@@ -1075,6 +1263,7 @@
         </div>
         <div class="topbar-right">
           <span class="status-chip cyan hidden" id="activeProjectPill"></span>
+          <button class="btn btn-sm hidden" id="topbarWorkspaceBtn" data-nav="workspace">Workspace</button>
           <button class="btn btn-sm btn-outline-cyan" id="topbarUploadBtn">+ Upload</button>
         </div>
       </header>
@@ -1192,7 +1381,19 @@
                 </div>
 
                 <div id="uploadErrorBox" class="notice error hidden"></div>
+                <div id="uploadCodecBox" class="notice warn hidden"></div>
                 <div id="uploadPlanWarning" class="notice warn hidden"></div>
+
+                <div class="divider"></div>
+                <div class="field">
+                  <label for="videoUrlInput">Or Paste a YouTube / Supported Video URL</label>
+                  <div class="url-ingest-row">
+                    <input class="input" id="videoUrlInput" type="url" placeholder="https://www.youtube.com/watch?v=... or direct MP4 link" />
+                    <button class="btn btn-purple" id="fetchUrlBtn" type="button">Load URL</button>
+                  </div>
+                  <div class="muted small">Requires your FastAPI backend with <code>yt-dlp</code> installed. Only submit links you own or have permission to process.</div>
+                </div>
+                <div id="urlStatusBox" class="notice warn hidden"></div>
 
                 <div id="uploadVideoPreviewCard" class="card-black stack hidden">
                   <div class="row-between">
@@ -1241,9 +1442,474 @@
                   <label for="newProjRatio">Default Aspect Ratio</label>
                   <select class="select" id="newProjRatio"></select>
                 </div>
-                <button class="btn btn-primary btn-block" id="createProjectBtn">Create Project &amp; Open Studio</button>
-                <div class="muted small">Note: Project metadata, clips, captions, and settings save in <code>localStorage</code>. Uploaded raw video files remain in browser session memory only (re-select them if you reload the page).</div>
+                <button class="btn btn-primary btn-block" id="createProjectBtn">Create Project &amp; Open All-in-One Workspace</button>
+                <div class="muted small">Project settings, clips, captions &amp; languages save locally in <code>localStorage</code>. Connect your FastAPI backend in <b>Settings</b> for server-side MP4 rendering, YouTube URL import, Whisper transcription, translation &amp; neural dubbing.</div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2B. ALL-IN-ONE VERTICAL VIDEO PROJECT WORKSPACE (9 STEPS) -->
+        <section class="view" id="view-workspace">
+          <div class="stack" style="gap:18px;">
+            <div class="section-head" style="margin-bottom:0;">
+              <div class="row" style="gap:12px;">
+                <div>
+                  <h2 class="view-title" id="wsProjectTitle">Project Workspace</h2>
+                  <div class="muted small" id="wsProjectSub">Complete all 9 steps in one scrollable workspace — changes stay synced automatically.</div>
+                </div>
+              </div>
+              <div class="row">
+                <span class="status-chip" id="wsBackendChip"><span class="dot"></span>Local Mode</span>
+                <button class="btn btn-sm" id="wsSaveProjectBtn">Save Project</button>
+                <button class="btn btn-sm btn-primary" id="wsOneClickBtn">Generate Final Clips</button>
+              </div>
+            </div>
+
+            <!-- Sticky 9-Step Jump Strip -->
+            <div class="ws-stepper" id="wsStepper" role="navigation" aria-label="Workspace Steps">
+              <button class="ws-step-pill active" data-ws-jump="ws-step-1"><span class="ws-step-dot">1</span>Video</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-2"><span class="ws-step-dot">2</span>Clip</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-3"><span class="ws-step-dot">3</span>Clips List</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-4"><span class="ws-step-dot">4</span>Size &amp; Layout</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-5"><span class="ws-step-dot">5</span>Translate</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-6"><span class="ws-step-dot">6</span>AI Voice</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-7"><span class="ws-step-dot">7</span>Captions</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-8"><span class="ws-step-dot">8</span>Preview</button>
+              <button class="ws-step-pill" data-ws-jump="ws-step-9"><span class="ws-step-dot">9</span>Export</button>
+            </div>
+
+            <div class="notice hidden" id="wsPipelineStatusBox"></div>
+
+            <!-- STEP 1: Original Video Preview & Info -->
+            <div class="card stack ws-section" id="ws-step-1">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">1</span>Original Video Preview &amp; Information</h3>
+                <div class="row">
+                  <label class="btn btn-sm btn-outline-cyan" style="margin:0;">
+                    Upload / Replace Video
+                    <input type="file" id="wsFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" class="hidden" />
+                  </label>
+                  <button class="btn btn-sm hidden" id="wsTranscodeBtn">Fix Codec (FFmpeg H.264)</button>
+                </div>
+              </div>
+              <div class="grid grid-editor">
+                <div class="card-black stack" style="padding:10px;">
+                  <video id="wsOrigVideo" controls playsinline style="width:100%;max-height:310px;border-radius:10px;background:#000;"></video>
+                  <div class="aspect-empty" id="wsOrigEmpty" style="min-height:170px;">
+                    <strong>No video loaded in this session</strong>
+                    <span class="small">Upload a file above or paste a supported video URL on the right.</span>
+                  </div>
+                </div>
+                <div class="stack">
+                  <div class="row" style="align-items:flex-start;">
+                    <img id="wsThumbImg" class="thumb-preview hidden" alt="Video thumbnail" />
+                    <div class="badge-table grow">
+                      <span class="kv-pill">File <b id="wsMetaName">—</b></span>
+                      <span class="kv-pill">Duration <b id="wsMetaDur">00:00</b></span>
+                      <span class="kv-pill">Size <b id="wsMetaSize">0 B</b></span>
+                      <span class="kv-pill">Res <b id="wsMetaRes">—</b></span>
+                      <span class="kv-pill">Codec <b id="wsMetaCodec">—</b></span>
+                      <span class="kv-pill">Source <b id="wsMetaSource">Local File</b></span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="wsUrlInput">YouTube / Video URL (Legal &amp; Backend-Powered)</label>
+                    <div class="url-ingest-row">
+                      <input class="input" id="wsUrlInput" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+                      <button class="btn btn-sm btn-purple" id="wsLoadUrlBtn" type="button">Fetch URL</button>
+                    </div>
+                  </div>
+                  <div class="notice warn hidden" id="wsCodecNotice"></div>
+                  <div class="notice hidden" id="wsStep1Notice"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2: Video Clipping & Viral Highlight Detection -->
+            <div class="card stack ws-section" id="ws-step-2">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">2</span>Video Clipping &amp; Viral Highlight Detection</h3>
+                <span class="status-chip cyan" id="wsClipEngineChip"><span class="dot"></span>Manual + Backend Auto</span>
+              </div>
+              <div class="grid grid-editor">
+                <div class="stack">
+                  <div class="field">
+                    <label>Clip Quantity <span class="mono" style="color:var(--cyan);" id="wsClipQtyLabel">5 clips</span></label>
+                    <div class="chip-row" id="wsClipQtyChips"></div>
+                  </div>
+                  <div class="field hidden" id="wsCustomQtyWrap">
+                    <label for="wsCustomQtyInput">Custom Clip Count</label>
+                    <input class="input mono" type="number" id="wsCustomQtyInput" min="1" max="50" value="12" />
+                  </div>
+                  <div class="field">
+                    <label>Target Clip Duration <span class="mono" style="color:var(--cyan);" id="wsClipDurLabel">30s</span></label>
+                    <div class="chip-row" id="wsClipDurChips"></div>
+                  </div>
+                  <div class="field hidden" id="wsCustomDurWrap">
+                    <label for="wsCustomDurInput">Custom Duration (seconds)</label>
+                    <input class="input mono" type="number" id="wsCustomDurInput" min="5" max="600" value="40" />
+                  </div>
+                  <div class="field">
+                    <label>AI Detection Priorities</label>
+                    <div class="chip-row" id="wsFocusChips"></div>
+                  </div>
+                  <button class="btn btn-primary" id="wsAnalyzeBtn">Analyze Video &amp; Generate Clips (Backend)</button>
+                  <div class="notice warn hidden" id="wsStep2Notice"></div>
+                </div>
+                <div class="card-black stack">
+                  <div class="row-between">
+                    <strong style="font-size:14px;">Quick Manual Clip Cutter</strong>
+                    <span class="kv-pill mono" id="wsPlayheadPill">00:00.0</span>
+                  </div>
+                  <div class="field">
+                    <label for="wsManTitle">Clip Title</label>
+                    <input class="input" id="wsManTitle" maxlength="100" placeholder="e.g. Opening Hook — Key Point" />
+                  </div>
+                  <div class="grid grid-2">
+                    <div class="field">
+                      <label for="wsManStart">Start (sec) <button class="btn btn-sm" type="button" id="wsUseStartBtn" style="min-height:24px;padding:0 7px;font-size:10.5px;">In</button></label>
+                      <input class="input mono" type="number" step="0.1" min="0" id="wsManStart" value="0" />
+                    </div>
+                    <div class="field">
+                      <label for="wsManEnd">End (sec) <button class="btn btn-sm" type="button" id="wsUseEndBtn" style="min-height:24px;padding:0 7px;font-size:10.5px;">Out</button></label>
+                      <input class="input mono" type="number" step="0.1" min="0.5" id="wsManEnd" value="15" />
+                    </div>
+                  </div>
+                  <div class="row">
+                    <button class="btn btn-sm btn-outline-cyan grow" id="wsPreviewRangeBtn">Preview Range</button>
+                    <button class="btn btn-sm btn-primary grow" id="wsAddManClipBtn">Add Clip</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 3: Generated Clip List -->
+            <div class="card stack ws-section" id="ws-step-3">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">3</span>Generated Clip List (<span id="wsClipCount">0</span>)</h3>
+                <span class="muted small">Each clip keeps its own aspect ratio, layout, start/end &amp; export toggle</span>
+              </div>
+              <div class="stack" id="wsClipList"></div>
+            </div>
+
+            <!-- STEP 4: Clip Size & Aspect Ratio -->
+            <div class="card stack ws-section" id="ws-step-4">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">4</span>Clip Size, Aspect Ratio &amp; Layout</h3>
+                <button class="btn btn-sm btn-outline-cyan" id="wsApplyRatioAllBtn">Apply to All Clips</button>
+              </div>
+              <div class="grid grid-2">
+                <div class="field">
+                  <label>Aspect Ratio Format</label>
+                  <div class="chip-row" id="wsRatioChips"></div>
+                </div>
+                <div class="stack">
+                  <div class="field">
+                    <label for="wsLayoutSelect">Video Layout &amp; Reframing</label>
+                    <select class="select" id="wsLayoutSelect">
+                      <option value="fullscreen">Full-screen crop (Cover)</option>
+                      <option value="blurred">Blurred background (Contain + Blur)</option>
+                      <option value="auto-reframe">Auto subject tracking (Backend AI)</option>
+                      <option value="face-track">Face tracking (Backend AI)</option>
+                      <option value="gaming-split">Gaming split layout</option>
+                      <option value="facecam-top">Facecam top &amp; gameplay bottom</option>
+                    </select>
+                  </div>
+                  <div class="grid grid-2 hidden" id="wsCustomRatioWrap">
+                    <div class="field">
+                      <label for="wsCustomW">Width Ratio</label>
+                      <input class="input mono" type="number" id="wsCustomW" min="1" max="100" value="4" />
+                    </div>
+                    <div class="field">
+                      <label for="wsCustomH">Height Ratio</label>
+                      <input class="input mono" type="number" id="wsCustomH" min="1" max="100" value="5" />
+                    </div>
+                  </div>
+                  <div class="muted small">Tip: You can also override aspect ratio &amp; layout individually on any clip inside Step 3.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 5: AI Translation & Language Selection -->
+            <div class="card stack ws-section" id="ws-step-5">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">5</span>AI Translation &amp; Language Selection</h3>
+                <span class="status-chip purple">Independent Audio &amp; Caption Languages</span>
+              </div>
+              <div class="grid grid-3" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+                <div class="field">
+                  <label for="wsSrcLang">Original Spoken Language</label>
+                  <select class="select" id="wsSrcLang"></select>
+                </div>
+                <div class="field">
+                  <label for="wsTargetAudioLang">Translated Audio Language</label>
+                  <select class="select" id="wsTargetAudioLang"></select>
+                </div>
+                <div class="field">
+                  <label for="wsTranslateScope">Translation Scope</label>
+                  <select class="select" id="wsTranslateScope">
+                    <option value="full">Complete video</option>
+                    <option value="selected">Selected clips only</option>
+                  </select>
+                </div>
+              </div>
+              <label class="row" style="font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="wsAutoDetectLang" checked />
+                <span>Auto-detect original spoken language (Whisper backend)</span>
+              </label>
+              <div class="grid grid-2">
+                <div class="field">
+                  <label for="wsSrcText">Source Transcript / Dialogue</label>
+                  <textarea class="textarea" id="wsSrcText" placeholder="Paste or auto-transcribe the original spoken text (e.g. English)..."></textarea>
+                </div>
+                <div class="field">
+                  <label for="wsTargetText">Translated Script (editable, RTL auto-enabled for Urdu/Arabic/Sindhi)</label>
+                  <textarea class="textarea" id="wsTargetText" placeholder="Translated output appears here when backend translation runs, or paste manually..."></textarea>
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn btn-primary" id="wsRunTranslateBtn">Translate with Backend AI</button>
+                <button class="btn btn-sm" id="wsCopyTargetToVoBtn">Send to AI Voice &amp; Captions</button>
+              </div>
+              <div class="notice warn hidden" id="wsStep5Notice"></div>
+            </div>
+
+            <!-- STEP 6: AI Voice-Over & Dubbing -->
+            <div class="card stack ws-section" id="ws-step-6">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">6</span>AI Voice-Over &amp; Dubbing</h3>
+                <span class="status-chip ok"><span class="dot"></span>Browser Preview + Edge-TTS Backend</span>
+              </div>
+              <div class="grid grid-2">
+                <div class="stack">
+                  <div class="grid grid-2">
+                    <div class="field">
+                      <label for="wsVoiceGender">Voice Gender</label>
+                      <select class="select" id="wsVoiceGender">
+                        <option value="male">Male (Natural Neural)</option>
+                        <option value="female">Female (Natural Neural)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="wsVoiceStyle">Voice Style</label>
+                      <select class="select" id="wsVoiceStyle">
+                        <option value="conversational">Natural / Conversational</option>
+                        <option value="energetic">Energetic Creator</option>
+                        <option value="documentary">Documentary</option>
+                        <option value="news">News Anchor</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-2">
+                    <div class="field">
+                      <label for="wsVoiceSpeed">Speed <span class="mono" id="wsVoiceSpeedVal">1.00x</span></label>
+                      <input type="range" id="wsVoiceSpeed" min="0.5" max="2" step="0.05" value="1" />
+                    </div>
+                    <div class="field">
+                      <label for="wsVoiceVol">Translated Voice Volume <span class="mono" id="wsVoiceVolVal">100%</span></label>
+                      <input type="range" id="wsVoiceVol" min="0" max="150" step="5" value="100" />
+                    </div>
+                  </div>
+                  <div class="row">
+                    <label class="row" style="font-size:13px;cursor:pointer;">
+                      <input type="checkbox" id="wsSyncSpeech" checked />
+                      <span>Synchronize translated speech with video</span>
+                    </label>
+                    <label class="row" style="font-size:13px;cursor:pointer;">
+                      <input type="checkbox" id="wsPreserveSpeaker" />
+                      <span>Preserve speaker identity (when supported)</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="stack">
+                  <div class="field">
+                    <label for="wsOrigAudioMode">Original Video Audio Mode</label>
+                    <select class="select" id="wsOrigAudioMode">
+                      <option value="mix">Mix (Keep low background original)</option>
+                      <option value="mute">Mute original audio completely</option>
+                      <option value="keep">Keep original audio full</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="wsOrigAudioVol">Original Audio Volume <span class="mono" id="wsOrigAudioVolVal">15%</span></label>
+                    <input type="range" id="wsOrigAudioVol" min="0" max="100" step="5" value="15" />
+                  </div>
+                  <div class="row">
+                    <button class="btn btn-sm" id="wsPreviewSpeechBtn">Preview Browser Speech</button>
+                    <button class="btn btn-sm btn-purple" id="wsGenerateDubBtn">Generate Neural Voice (Backend)</button>
+                  </div>
+                  <audio id="wsDubAudioPreview" controls class="hidden" style="width:100%;height:38px;"></audio>
+                </div>
+              </div>
+              <div class="notice warn hidden" id="wsStep6Notice"></div>
+            </div>
+
+            <!-- STEP 7: Caption & Subtitle Studio (Max 2 Lines + Urdu RTL) -->
+            <div class="card stack ws-section" id="ws-step-7">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">7</span>Caption &amp; Subtitle Studio <span class="muted small">(Max 2 Lines • RTL Ready)</span></h3>
+                <div class="row">
+                  <button class="btn btn-sm btn-outline-cyan" id="wsDownloadSrtBtn">.SRT</button>
+                  <button class="btn btn-sm btn-outline-cyan" id="wsDownloadVttBtn">.VTT</button>
+                </div>
+              </div>
+              <div class="grid grid-editor">
+                <div class="stack">
+                  <div class="grid grid-2">
+                    <div class="field">
+                      <label for="wsCaptionLang">Caption Language (Independent)</label>
+                      <select class="select" id="wsCaptionLang"></select>
+                    </div>
+                    <div class="field">
+                      <label for="wsCapStyleMode">Caption Style / Animation</label>
+                      <select class="select" id="wsCapStyleMode">
+                        <option value="bold-yellow">Bold Yellow Social</option>
+                        <option value="white-outline">Clean White Outline</option>
+                        <option value="karaoke">Karaoke Sweep</option>
+                        <option value="word-highlight">Word-by-Word Highlight</option>
+                        <option value="keywords">Highlighted Keywords</option>
+                        <option value="social">Modern Neon Pill</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Professional Font Library (click to apply &amp; preview)</label>
+                    <div class="font-grid" id="wsFontGrid"></div>
+                  </div>
+                  <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
+                    <div class="field">
+                      <label for="wsCapPos">Position</label>
+                      <select class="select" id="wsCapPos">
+                        <option value="top">Top</option>
+                        <option value="middle">Center</option>
+                        <option value="bottom" selected>Bottom</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="wsCapSize">Size <span class="mono" id="wsCapSizeVal">20px</span></label>
+                      <input type="range" id="wsCapSize" min="12" max="38" value="20" />
+                    </div>
+                    <div class="field">
+                      <label for="wsCapWeight">Weight</label>
+                      <select class="select" id="wsCapWeight">
+                        <option value="500">Medium</option>
+                        <option value="700">Bold</option>
+                        <option value="800" selected>Extra Bold</option>
+                        <option value="900">Black</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
+                    <div class="field"><label for="wsCapColor">Text</label><input type="color" id="wsCapColor" value="#facc15" /></div>
+                    <div class="field"><label for="wsCapBg">Background</label><input type="color" id="wsCapBg" value="#050a18" /></div>
+                    <div class="field"><label for="wsCapOutline">Outline</label><input type="color" id="wsCapOutline" value="#000000" /></div>
+                  </div>
+                  <div class="row">
+                    <label class="row" style="font-size:13px;cursor:pointer;">
+                      <input type="checkbox" id="wsCapDisableEffects" />
+                      <span>Disable font effects (clean text only)</span>
+                    </label>
+                    <label class="row" style="font-size:13px;cursor:pointer;">
+                      <input type="checkbox" id="wsCapTwoLine" checked disabled />
+                      <span>Max 2 lines enforced</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="stack">
+                  <div class="field">
+                    <label for="wsCapSampleInput">Live Caption Text Preview (auto-wraps to ≤ 2 lines)</label>
+                    <input class="input" id="wsCapSampleInput" placeholder="Try English or Urdu text..." />
+                  </div>
+                  <div class="card-black" style="min-height:110px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(59,130,246,0.25),#03060e);">
+                    <div class="caption-overlay" id="wsMiniCapPreview" style="position:relative;left:auto;top:auto;transform:none;">Sample 2-line caption preview</div>
+                  </div>
+                  <div class="row-between">
+                    <span class="muted small">Subtitle Cues: <b id="wsCueCount">0</b></span>
+                    <button class="btn btn-sm" data-nav="captions">Open Full Cue Editor</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 8: Final Video Preview -->
+            <div class="card stack ws-section" id="ws-step-8">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">8</span>Final Video Preview</h3>
+                <div class="row">
+                  <select class="select" id="wsPreviewClipSelect" style="width:auto;min-width:170px;padding:7px 10px;font-size:13px;"></select>
+                  <button class="btn btn-sm btn-primary" id="wsPreviewPlayBtn">Play</button>
+                </div>
+              </div>
+              <div class="stage-wrap">
+                <div class="aspect-frame" id="wsFinalFrame" style="aspect-ratio:9 / 16;">
+                  <video id="wsFinalBgBlur" class="aspect-bg-blur hidden" muted playsinline loop></video>
+                  <video id="wsFinalVideo" class="aspect-video-main hidden" playsinline></video>
+                  <div class="aspect-empty" id="wsFinalEmpty">
+                    <strong>Upload a video in Step 1 to see final playback</strong>
+                    <span class="small">Live format, layout &amp; 2-line caption overlay preview are active.</span>
+                  </div>
+                  <div class="split-overlay hidden" id="wsFinalSplitOverlay">
+                    <div class="split-half" id="wsFinalSplitTop">Facecam / Top</div>
+                    <div class="split-half" id="wsFinalSplitBot">Gameplay / Bottom</div>
+                  </div>
+                  <div class="reframe-guide hidden" id="wsFinalReframeGuide">AUTO TRACKING (BACKEND)</div>
+                  <div class="ratio-badge-tl" id="wsFinalBadge">9:16 • Full-screen</div>
+                  <div class="caption-overlay" id="wsFinalCaptionOverlay">Final preview caption</div>
+                </div>
+                <input type="range" id="wsFinalSeek" min="0" max="100" step="0.1" value="0" aria-label="Final preview seek bar" />
+                <div class="row-between" style="width:100%;">
+                  <span class="kv-pill mono" id="wsFinalTime">00:00 / 00:00</span>
+                  <span class="kv-pill" id="wsFinalLangMix">Audio: EN → UR | Cap: UR</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 9: Export & Download -->
+            <div class="card stack ws-section" id="ws-step-9">
+              <div class="ws-sec-head">
+                <h3 class="ws-sec-title"><span class="ws-sec-num">9</span>Export &amp; Download</h3>
+                <span class="status-chip cyan">MP4 (Backend) • WebM &amp; ZIP (Browser)</span>
+              </div>
+              <div class="grid grid-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
+                <div class="field">
+                  <label for="wsExpRes">Resolution</label>
+                  <select class="select" id="wsExpRes">
+                    <option value="original">Original Quality</option>
+                    <option value="480p">480p (SD)</option>
+                    <option value="720p" selected>720p (HD)</option>
+                    <option value="1080p">1080p (Full HD)</option>
+                    <option value="4k">4K (Backend)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="wsExpFormat">Format</label>
+                  <select class="select" id="wsExpFormat">
+                    <option value="mp4">MP4 (FFmpeg Backend)</option>
+                    <option value="webm">WebM (In-Browser)</option>
+                    <option value="zip">ZIP Bundle (All Clips)</option>
+                  </select>
+                </div>
+                <label class="row" style="font-size:13px;cursor:pointer;align-self:end;padding-bottom:10px;">
+                  <input type="checkbox" id="wsExpBurnCaps" checked />
+                  <span>Burn captions (MP4 backend)</span>
+                </label>
+              </div>
+              <div class="row">
+                <button class="btn btn-primary" id="wsRenderMp4Btn">Render &amp; Download MP4 Clips (Backend)</button>
+                <button class="btn btn-outline-cyan" id="wsBrowserWebmBtn">Export Selected Clip (.webm)</button>
+                <button class="btn btn-purple" id="wsZipBundleBtn">Download All as .ZIP</button>
+              </div>
+              <div id="wsExportProgressWrap" class="stack hidden" style="gap:6px;">
+                <div class="row-between small">
+                  <span id="wsExportProgLabel">Preparing…</span>
+                  <span class="mono" id="wsExportProgPct">0%</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="wsExportProgFill"></div></div>
+              </div>
+              <div class="notice hidden" id="wsExportResultBox"></div>
+              <div class="stack" id="wsServerExportLinks"></div>
             </div>
           </div>
         </section>
@@ -1716,15 +2382,19 @@
                     </select>
                   </div>
                   <div class="field">
-                    <label for="capFont">Font Family</label>
+                    <label for="capFont">Font Family (Pro &amp; Urdu RTL)</label>
                     <select class="select" id="capFont">
-                      <option value="Arial, sans-serif">Arial</option>
-                      <option value="Roboto, 'Segoe UI', sans-serif">Roboto</option>
-                      <option value="Impact, 'Arial Black', sans-serif">Impact</option>
                       <option value="Poppins, 'Segoe UI', sans-serif">Poppins</option>
                       <option value="Montserrat, system-ui, sans-serif">Montserrat</option>
-                      <option value="Georgia, serif">Georgia</option>
-                      <option value="'Courier New', monospace">Courier New</option>
+                      <option value="'Plus Jakarta Sans', system-ui, sans-serif">Plus Jakarta Sans</option>
+                      <option value="'Space Grotesk', system-ui, sans-serif">Space Grotesk</option>
+                      <option value="'Bebas Neue', Impact, sans-serif">Bebas Neue</option>
+                      <option value="Inter, system-ui, sans-serif">Inter</option>
+                      <option value="Roboto, 'Segoe UI', sans-serif">Roboto</option>
+                      <option value="'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif">Noto Nastaliq Urdu (RTL)</option>
+                      <option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic (RTL)</option>
+                      <option value="Impact, 'Arial Black', sans-serif">Impact</option>
+                      <option value="Arial, sans-serif">Arial</option>
                     </select>
                   </div>
                 </div>
@@ -1953,8 +2623,9 @@
                   <input class="input mono" id="setBackendUrl" placeholder="https://api.yourdomain.com" />
                 </div>
                 <div class="muted small">Do not enter private API keys into frontend HTML/JS. When your backend is deployed, it will securely manage Whisper, translation models, TTS, and FFmpeg rendering server-side.</div>
-                <button class="btn btn-outline-cyan" id="testBackendBtn">Test Backend Health Endpoint</button>
+                <button class="btn btn-outline-cyan" id="testBackendBtn">Test Backend &amp; Check Services</button>
                 <div class="notice hidden" id="backendTestBox"></div>
+                <div class="service-grid" id="backendServicesGrid"></div>
               </div>
             </div>
 
@@ -2042,18 +2713,46 @@
 
     const NAV_ITEMS = [
       { id: "dashboard", label: "Dashboard", short: "Home", group: "Studio", icon: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>' },
+      { id: "workspace", label: "Project Workspace", short: "Studio", group: "Studio", icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/>' },
       { id: "new-project", label: "New Project", short: "Upload", group: "Studio", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>' },
-      { id: "clipper", label: "AI Viral Clipper", short: "Clips", group: "Create", icon: '<path d="M12 3l2.2 5.4L20 10.5l-4.2 3.8 1.2 5.7-5-3-5 3 1.2-5.7L4 10.5l5.8-2.1L12 3z"/>' },
-      { id: "editor", label: "Manual Video Editor", short: "Editor", group: "Create", icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 12h18"/>' },
+      { id: "clipper", label: "Video Clipper", short: "Clips", group: "Create", icon: '<path d="M12 3l2.2 5.4L20 10.5l-4.2 3.8 1.2 5.7-5-3-5 3 1.2-5.7L4 10.5l5.8-2.1L12 3z"/>' },
+      { id: "editor", label: "Manual Editor", short: "Editor", group: "Create", icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 12h18"/>' },
       { id: "captions", label: "Caption Studio", short: "Captions", group: "Create", icon: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 12h3M13 12h4M7 15h10"/>' },
-      { id: "translator", label: "AI Translator", short: "Translate", group: "Audio & AI", icon: '<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>' },
-      { id: "voiceover", label: "AI Voice Over", short: "Voice", group: "Audio & AI", icon: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>' },
+      { id: "translator", label: "Translator", short: "Translate", group: "Audio & AI", icon: '<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>' },
+      { id: "voiceover", label: "AI Voice Studio", short: "Voice", group: "Audio & AI", icon: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>' },
       { id: "projects", label: "My Projects", short: "Projects", group: "Library", icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>' },
-      { id: "export", label: "Exported Videos", short: "Export", group: "Library", icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>' },
+      { id: "export", label: "Export Center", short: "Export", group: "Library", icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>' },
       { id: "settings", label: "Settings", short: "Settings", group: "System", icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.38 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09c-.66.25-1.26.85-1.51 1.49z"/>' }
     ];
 
-    const MOBILE_NAV_IDS = ["dashboard", "new-project", "clipper", "editor", "projects"];
+    const MOBILE_NAV_IDS = ["dashboard", "workspace", "new-project", "projects", "settings"];
+
+    const FONT_LIBRARY = [
+      { id: "poppins", label: "Poppins", css: "Poppins, 'Segoe UI', sans-serif", sample: "Viral Clips", rtl: false },
+      { id: "montserrat", label: "Montserrat", css: "Montserrat, system-ui, sans-serif", sample: "Bold Hooks", rtl: false },
+      { id: "jakarta", label: "Plus Jakarta Sans", css: "'Plus Jakarta Sans', system-ui, sans-serif", sample: "Clean Pro", rtl: false },
+      { id: "space", label: "Space Grotesk", css: "'Space Grotesk', system-ui, sans-serif", sample: "Tech Studio", rtl: false },
+      { id: "bebas", label: "Bebas Neue", css: "'Bebas Neue', Impact, sans-serif", sample: "BIG IMPACT", rtl: false },
+      { id: "inter", label: "Inter", css: "Inter, system-ui, sans-serif", sample: "Readable", rtl: false },
+      { id: "roboto", label: "Roboto", css: "Roboto, 'Segoe UI', sans-serif", sample: "Modern UI", rtl: false },
+      { id: "urdu-nastaliq", label: "Noto Nastaliq Urdu", css: "'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif", sample: "اردو کیپشن", rtl: true },
+      { id: "urdu-naskh", label: "Noto Naskh Arabic", css: "'Noto Naskh Arabic', serif", sample: "سادہ اردو / عربی", rtl: true }
+    ];
+
+    const FOCUS_PRIORITIES = [
+      { id: "hooks", label: "Opening Hooks" },
+      { id: "interesting", label: "Interesting" },
+      { id: "important", label: "Key Info" },
+      { id: "funny", label: "Funny" },
+      { id: "emotional", label: "Emotional" },
+      { id: "surprising", label: "Surprising" },
+      { id: "dialogue", label: "Key Dialogue" },
+      { id: "engagement", label: "Engagement" }
+    ];
+
+    const RTL_LANGS = ["Urdu", "Arabic", "Sindhi"];
+    const hasRtlChars = (str) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(str || "");
+    let backendServices = null;
 
     // =========================================================
     // 2. APPLICATION STATE
@@ -2063,7 +2762,8 @@
       defaultSourceLang: "English",
       defaultTargetLang: "Urdu",
       neonGlow: true,
-      backendUrl: ""
+      backendUrl: "",
+      sidebarCollapsed: false
     };
 
     const defaultCaptionStyle = {
@@ -2071,16 +2771,19 @@
       position: "bottom",
       customX: 50,
       customY: 80,
-      font: "Impact, 'Arial Black', sans-serif",
-      size: 22,
+      font: "Poppins, 'Segoe UI', sans-serif",
+      size: 20,
+      weight: "800",
       color: "#facc15",
       bgColor: "#000000",
       bgOpacity: 0,
       outlineColor: "#000000",
       outlineWidth: 2.5,
       shadow: true,
+      disableEffects: false,
       animation: "none",
       align: "center",
+      language: "Urdu",
       sampleText: "Create viral clips effortlessly with SK Clip AI"
     };
 
@@ -2275,13 +2978,20 @@
         updatedAt: new Date().toISOString(),
         sourceLang: sourceLang || "English",
         targetLang: targetLang || "Urdu",
+        captionLang: targetLang || "Urdu",
+        sourceUrl: "",
+        backendMediaId: null,
+        dubAudioMediaId: null,
+        dubAudioUrl: null,
+        thumbnailUrl: null,
         videoMeta: mediaMeta ? {
           name: mediaMeta.name,
           size: mediaMeta.size,
           duration: mediaMeta.duration,
           width: mediaMeta.width,
           height: mediaMeta.height,
-          type: mediaMeta.type
+          type: mediaMeta.type,
+          codecHint: mediaMeta.codecHint || ""
         } : null,
         editor: {
           aspectRatio: ratio || "9:16",
@@ -2296,17 +3006,22 @@
           saturation: 100,
           muted: false
         },
-        captionStyle: { ...defaultCaptionStyle },
+        captionStyle: { ...defaultCaptionStyle, language: targetLang || "Urdu" },
         clips: [],
         cues: [],
         translation: {
           sourceText: "",
           targetText: "",
           autoDetect: true,
+          scope: "full",
           voiceGender: "male",
           voiceStyle: "conversational",
           voiceSpeed: 1.0,
-          originalAudioMix: 15
+          voiceVolume: 100,
+          origAudioMode: "mix",
+          originalAudioMix: 15,
+          syncSpeech: true,
+          preserveSpeaker: false
         },
         voiceOver: {
           script: "",
@@ -2314,7 +3029,9 @@
           language: targetLang || "Urdu",
           rate: 1.0,
           pitch: 1.0
-        }
+        },
+        focusTags: ["hooks", "important", "engagement"],
+        serverExports: []
       };
     }
 
@@ -2451,6 +3168,13 @@
         if (e.target === $("mobileDrawer")) $("mobileDrawer").classList.add("hidden");
       });
       $("topbarUploadBtn").addEventListener("click", () => navigate("new-project"));
+      if ($("sidebarCollapseBtn")) {
+        $("sidebarCollapseBtn").addEventListener("click", () => {
+          state.settings.sidebarCollapsed = !state.settings.sidebarCollapsed;
+          document.body.classList.toggle("sidebar-collapsed", state.settings.sidebarCollapsed);
+          saveState();
+        });
+      }
     }
 
     function navigate(viewId) {
@@ -2474,6 +3198,11 @@
       }
       if (viewId !== "clipper") $("clipperVideoEl").pause();
       if (viewId !== "captions") $("captionVideoEl").pause();
+      if (viewId !== "workspace") {
+        $("wsOrigVideo")?.pause();
+        $("wsFinalVideo")?.pause();
+        $("wsFinalBgBlur")?.pause();
+      }
 
       refreshActiveView();
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -2482,21 +3211,25 @@
     function syncTopbarProjectPill() {
       const proj = getActiveProject();
       const pill = $("activeProjectPill");
+      const wsBtn = $("topbarWorkspaceBtn");
       if (proj) {
         pill.textContent = proj.title.slice(0, 22) + (proj.title.length > 22 ? "…" : "");
         pill.classList.remove("hidden");
+        wsBtn?.classList.remove("hidden");
       } else {
         pill.classList.add("hidden");
+        wsBtn?.classList.add("hidden");
       }
     }
 
     function syncBackendBadge() {
       const connected = Boolean(state.settings.backendUrl && state.settings.backendUrl.trim().startsWith("http"));
-      ["sidebarBackendChip", "drawerBackendChip"].forEach(id => {
+      ["sidebarBackendChip", "drawerBackendChip", "wsBackendChip"].forEach(id => {
         const el = $(id);
         if (!el) return;
-        el.className = "status-chip" + (connected ? " cyan" : "");
-        el.innerHTML = `<span class="dot"></span>${connected ? "API URL Configured" : "Backend Not Connected"}`;
+        const ok = Boolean(backendServices);
+        el.className = "status-chip" + (ok ? " ok" : connected ? " cyan" : "");
+        el.innerHTML = `<span class="dot"></span>${ok ? "Backend Online" : connected ? "API URL Saved" : "Local Mode"}`;
       });
     }
 
@@ -2511,7 +3244,7 @@
     }
 
     // =========================================================
-    // 7. VIDEO BINDING HELPERS
+    // 7. VIDEO BINDING & CODEC DIAGNOSTICS HELPERS
     // =========================================================
     function getActiveSessionMedia() {
       const proj = getActiveProject();
@@ -2522,16 +3255,70 @@
       if (!videoEl) return;
       if (media && media.url) {
         if (videoEl.dataset.boundUrl !== media.url) {
+          videoEl.onerror = null;
           videoEl.src = media.url;
           videoEl.dataset.boundUrl = media.url;
         }
         videoEl.classList.remove("hidden");
       } else {
-        videoEl.removeAttribute("src");
+        // Clear onerror BEFORE removing src to prevent Chrome MEDIA_ELEMENT_ERROR
+        videoEl.onerror = null;
+        videoEl.onloadedmetadata = null;
+        if (videoEl.hasAttribute("src")) {
+          videoEl.removeAttribute("src");
+          videoEl.load();
+        }
         videoEl.dataset.boundUrl = "";
-        videoEl.load();
         videoEl.classList.add("hidden");
       }
+    }
+
+    async function sniffVideoCodec(file) {
+      try {
+        const buf = await file.slice(0, 128 * 1024).arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const ascii = Array.from(bytes.slice(0, 4096)).map(b => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
+        const isEbml = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+        const isFtyp = ascii.includes("ftyp");
+        if (ascii.includes("hvc1") || ascii.includes("hev1")) return { container: "MP4/MOV", codec: "HEVC (H.265)", browserRisk: true };
+        if (ascii.includes("av01")) return { container: "MP4", codec: "AV1", browserRisk: false };
+        if (ascii.includes("avc1")) return { container: "MP4/MOV", codec: "H.264 (AVC)", browserRisk: false };
+        if (isEbml && /\.mkv$/i.test(file.name)) return { container: "MKV", codec: "Matroska", browserRisk: true };
+        if (isEbml) return { container: "WebM", codec: "VP8/VP9/AV1", browserRisk: false };
+        if (isFtyp) return { container: "MP4/MOV", codec: "ISO Media", browserRisk: false };
+        return { container: file.type || "Unknown", codec: "Auto-detect", browserRisk: false };
+      } catch (_) {
+        return { container: file.type || "Unknown", codec: "Unknown", browserRisk: false };
+      }
+    }
+
+    function explainMediaError(err) {
+      if (!err) return "Browser could not decode this file.";
+      const map = {
+        1: "Playback aborted before finishing.",
+        2: "Network or file-read error while loading video.",
+        3: "MEDIA_ERR_DECODE: Video codec (often H.265/HEVC or AC-3 audio) is not supported by this browser.",
+        4: "MEDIA_ERR_SRC_NOT_SUPPORTED: Container/codec format cannot be played directly by this browser."
+      };
+      return map[err.code] || "Unsupported video format or codec.";
+    }
+
+    function captureVideoThumbnail(videoEl) {
+      try {
+        if (!videoEl.videoWidth || !videoEl.videoHeight) return null;
+        const c = document.createElement("canvas");
+        const scale = Math.min(1, 320 / videoEl.videoWidth);
+        c.width = Math.max(1, Math.round(videoEl.videoWidth * scale));
+        c.height = Math.max(1, Math.round(videoEl.videoHeight * scale));
+        c.getContext("2d").drawImage(videoEl, 0, 0, c.width, c.height);
+        return c.toDataURL("image/jpeg", 0.72);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function getBackendBase() {
+      return (state.settings.backendUrl || "").trim().replace(/\/+$/, "");
     }
 
     // =========================================================
@@ -2593,6 +3380,56 @@
       populateLanguageSelect($("newProjSourceLang"), state.settings.defaultSourceLang);
       populateLanguageSelect($("newProjTargetLang"), state.settings.defaultTargetLang);
       populateRatioSelect($("newProjRatio"), "9:16");
+
+      $("fetchUrlBtn")?.addEventListener("click", async () => {
+        const url = $("videoUrlInput").value.trim();
+        const box = $("urlStatusBox");
+        if (!/^https?:\/\//i.test(url)) {
+          box.className = "notice error";
+          showBox(box, "Enter a valid http:// or https:// YouTube or direct video link.");
+          return;
+        }
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
+          showBox(box, "YouTube/URL fetching requires your FastAPI backend with yt-dlp connected in Settings. No fake video was downloaded.");
+          toast("Backend not connected — configure URL in Settings.", "warn");
+          return;
+        }
+        box.className = "notice";
+        showBox(box, "Fetching media via backend (yt-dlp)…");
+        try {
+          const res = await fetch(`${base}/api/v1/media/from-url`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const proj = createProjectObject(
+            $("newProjTitle").value.trim() || data.originalName || "URL Video Project",
+            $("newProjNotes").value,
+            $("newProjSourceLang").value,
+            $("newProjTargetLang").value,
+            $("newProjRatio").value,
+            { name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", codecHint: `${data.videoCodec || ""} / ${data.audioCodec || ""}` }
+          );
+          proj.sourceUrl = url;
+          proj.backendMediaId = data.mediaId;
+          proj.thumbnailUrl = data.thumbnailUrl ? `${base}${data.thumbnailUrl}` : null;
+          sessionMedia[proj.id] = { url: `${base}${data.fileUrl}`, file: null, name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", isRemote: true };
+          state.projects.unshift(proj);
+          state.activeProjectId = proj.id;
+          saveState();
+          $("videoUrlInput").value = "";
+          hideBox(box);
+          toast("Loaded URL via backend! Opening Workspace.");
+          navigate("workspace");
+        } catch (err) {
+          box.className = "notice error";
+          showBox(box, `URL fetch failed: ${err.message}`);
+        }
+      });
 
       const dropzone = $("videoDropzone");
       const input = $("videoFileInput");
@@ -2658,45 +3495,59 @@
         $("newProjNotes").value = "";
         $("uploadVideoPreviewCard").classList.add("hidden");
         hideBox($("uploadPlanWarning"));
-        toast("Project created! Opening AI Viral Clipper.");
+        hideBox($("uploadCodecBox"));
+        toast("Project created! Opening All-in-One Workspace.");
         syncTopbarProjectPill();
-        navigate("clipper");
+        navigate("workspace");
       });
     }
 
-    function showBox(el, msg) { el.textContent = msg; el.classList.remove("hidden"); }
-    function hideBox(el) { el.textContent = ""; el.classList.add("hidden"); }
+    function showBox(el, msg) { if (!el) return; el.textContent = msg; el.classList.remove("hidden"); }
+    function hideBox(el) { if (!el) return; el.textContent = ""; el.classList.add("hidden"); }
 
     function clearPendingUpload() {
       if (pendingUpload && pendingUpload.url) URL.revokeObjectURL(pendingUpload.url);
       pendingUpload = null;
       const vid = $("uploadVideoEl");
+      vid.onerror = null;
+      vid.onloadedmetadata = null;
       vid.removeAttribute("src");
       vid.load();
       $("uploadVideoPreviewCard").classList.add("hidden");
       hideBox($("uploadPlanWarning"));
+      hideBox($("uploadCodecBox"));
       hideBox($("uploadErrorBox"));
     }
 
-    function handlePickedVideoFile(file) {
+    async function handlePickedVideoFile(file) {
       hideBox($("uploadErrorBox"));
+      hideBox($("uploadCodecBox"));
       hideBox($("uploadPlanWarning"));
 
-      const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv)$/i.test(file.name);
+      const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi)$/i.test(file.name);
       if (!file.type.startsWith("video/") && !extOk) {
-        showBox($("uploadErrorBox"), `Unsupported file "${file.name}". Please choose an MP4, MOV, WebM, or other video file.`);
+        showBox($("uploadErrorBox"), `Unsupported file "${file.name}". Please choose an MP4, MOV, WebM, M4V, or MKV video file.`);
         return;
+      }
+
+      const codecInfo = await sniffVideoCodec(file);
+      if (codecInfo.browserRisk) {
+        showBox(
+          $("uploadCodecBox"),
+          `Detected ${codecInfo.container} / ${codecInfo.codec}. Some mobile/desktop browsers cannot decode this directly. If playback fails, convert via FFmpeg backend or run: ffmpeg -i "${file.name}" -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart fixed.mp4`
+        );
       }
 
       if (pendingUpload && pendingUpload.url) URL.revokeObjectURL(pendingUpload.url);
       const url = URL.createObjectURL(file);
       const vid = $("uploadVideoEl");
+      vid.onerror = null;
       vid.src = url;
       vid.load();
 
       $("uploadFileName").textContent = file.name;
       $("metaSize").textContent = fmtBytes(file.size);
-      $("metaType").textContent = file.type || "video/*";
+      $("metaType").textContent = `${codecInfo.container} / ${codecInfo.codec}`;
       $("metaDuration").textContent = "Loading…";
       $("metaRes").textContent = "—";
       $("uploadVideoPreviewCard").classList.remove("hidden");
@@ -2713,11 +3564,13 @@
         duration: 0,
         width: 0,
         height: 0,
-        type: file.type || "video/mp4"
+        type: file.type || "video/mp4",
+        codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
+        thumbnailUrl: null
       };
 
       vid.onloadedmetadata = () => {
-        if (!pendingUpload) return;
+        if (!pendingUpload || pendingUpload.url !== url) return;
         pendingUpload.duration = vid.duration || 0;
         pendingUpload.width = vid.videoWidth || 0;
         pendingUpload.height = vid.videoHeight || 0;
@@ -2727,14 +3580,18 @@
         if (pendingUpload.duration > MAX_FREE_DURATION_SEC) {
           showBox(
             $("uploadPlanWarning"),
-            `Video is ${fmtTime(pendingUpload.duration)} (over 5:00). Free Plan targets videos up to 5 minutes; Premium backend will unlock longer videos.`
+            `Video is ${fmtTime(pendingUpload.duration)} (over 5:00). Free Plan targets videos up to 5 minutes; Premium backend unlocks longer videos.`
           );
         }
         toast(`Loaded ${file.name} (${fmtTime(pendingUpload.duration)})`);
       };
 
       vid.onerror = () => {
-        showBox($("uploadErrorBox"), "Your browser could not decode this video format. Try MP4 (H.264) or WebM.");
+        if (!vid.hasAttribute("src") || !vid.getAttribute("src")) return;
+        showBox(
+          $("uploadErrorBox"),
+          `${explainMediaError(vid.error)} Use the FFmpeg Backend transcoder inside the Workspace or convert to H.264/AAC MP4.`
+        );
       };
     }
 
@@ -3336,35 +4193,59 @@
       $("capOutlineWidthVal").textContent = `${c.outlineWidth}px`;
     }
 
-    function applyCaptionStyleToElement(el, c, text) {
+    function wrapCaptionTwoLines(text, maxChars = 34) {
+      const clean = String(text || "").replace(/\s+/g, " ").trim();
+      if (!clean) return "";
+      if (clean.length <= maxChars) return clean;
+      const words = clean.split(" ");
+      if (words.length <= 1) return clean.slice(0, maxChars * 2);
+      const mid = Math.ceil(words.length / 2);
+      const line1 = words.slice(0, mid).join(" ");
+      const line2 = words.slice(mid).join(" ");
+      return `${line1}\n${line2}`;
+    }
+
+    function applyCaptionStyleToElement(el, c, text, activeWordIdx = -1) {
       if (!el) return;
-      const safe = text || "Sample caption";
-      el.className = "caption-overlay" + (c.animation && c.animation !== "none" ? ` cap-anim-${c.animation}` : "");
+      const raw = text || "Sample caption";
+      const wrapped = wrapCaptionTwoLines(raw, hasRtlChars(raw) ? 30 : 34);
+      const isRtl = RTL_LANGS.includes(c.language) || hasRtlChars(raw);
+      const noFx = Boolean(c.disableEffects);
+      const anim = (el.id !== "wsMiniCapPreview" && !noFx && c.animation && c.animation !== "none") ? ` cap-anim-${c.animation}` : "";
+      el.className = "caption-overlay" + anim + (isRtl ? " caption-rtl" : "");
+      el.dir = isRtl ? "rtl" : "ltr";
       el.style.fontFamily = c.font;
       el.style.fontSize = `${c.size}px`;
-      el.style.fontWeight = "800";
-      el.style.color = c.color;
-      el.style.backgroundColor = hexToRgba(c.bgColor, c.bgOpacity);
-      el.style.textAlign = c.align;
-      el.style.webkitTextStroke = c.outlineWidth > 0 ? `${c.outlineWidth}px ${c.outlineColor}` : "0px transparent";
-      el.style.textShadow = c.shadow ? "0 2px 10px rgba(0,0,0,0.85)" : "none";
+      el.style.fontWeight = String(c.weight || "800");
+      el.style.color = noFx ? "#ffffff" : c.color;
+      el.style.backgroundColor = noFx ? "rgba(0,0,0,0.45)" : hexToRgba(c.bgColor, c.bgOpacity);
+      el.style.textAlign = c.align || "center";
+      el.style.webkitTextStroke = (!noFx && c.outlineWidth > 0) ? `${c.outlineWidth}px ${c.outlineColor}` : "0px transparent";
+      el.style.textShadow = (!noFx && c.shadow) ? "0 2px 10px rgba(0,0,0,0.85)" : "none";
+      el.style.whiteSpace = "pre-line";
 
-      let x = 50, y = 82;
-      if (c.position === "top") { x = 50; y = 14; }
-      else if (c.position === "top-center") { x = 50; y = 26; }
-      else if (c.position === "middle") { x = 50; y = 50; }
-      else if (c.position === "bottom") { x = 50; y = 82; }
-      else { x = c.customX; y = c.customY; }
-      el.style.left = `${x}%`;
-      el.style.top = `${y}%`;
+      if (el.id !== "wsMiniCapPreview") {
+        let x = 50, y = 82;
+        if (c.position === "top") { x = 50; y = 14; }
+        else if (c.position === "top-center") { x = 50; y = 26; }
+        else if (c.position === "middle") { x = 50; y = 50; }
+        else if (c.position === "bottom") { x = 50; y = 82; }
+        else { x = c.customX; y = c.customY; }
+        el.style.left = `${x}%`;
+        el.style.top = `${y}%`;
+      }
 
-      if (c.presetId === "keywords") {
-        const words = safe.split(/\s+/);
+      if (!noFx && c.presetId === "word-highlight") {
+        const words = wrapped.split(/\s+/);
+        const hi = activeWordIdx >= 0 ? activeWordIdx % words.length : Math.min(1, words.length - 1);
+        el.innerHTML = words.map((w, i) => (i === hi ? `<span class="caption-word-active">${esc(w)}</span>` : esc(w))).join(" ");
+      } else if (!noFx && c.presetId === "keywords") {
+        const words = wrapped.split(/\s+/);
         el.innerHTML = words.map((w, i) => (i % 3 === 1 ? `<span class="caption-keyword">${esc(w)}</span>` : esc(w))).join(" ");
-      } else if (c.presetId === "karaoke") {
-        el.innerHTML = `<span class="caption-karaoke">${esc(safe)}</span>`;
+      } else if (!noFx && c.presetId === "karaoke") {
+        el.innerHTML = `<span class="caption-karaoke">${esc(wrapped)}</span>`;
       } else {
-        el.textContent = safe;
+        el.textContent = wrapped;
       }
     }
 
@@ -3426,11 +4307,11 @@
     }
 
     function buildSrt(cues) {
-      return cues.map((c, idx) => `${idx + 1}\n${fmtSrtTime(c.start)} --> ${fmtSrtTime(c.end)}\n${c.text}\n`).join("\n");
+      return cues.map((c, idx) => `${idx + 1}\n${fmtSrtTime(c.start)} --> ${fmtSrtTime(c.end)}\n${wrapCaptionTwoLines(c.text, hasRtlChars(c.text) ? 32 : 38)}\n`).join("\n");
     }
 
     function buildVtt(cues) {
-      return "WEBVTT\n\n" + cues.map(c => `${fmtSrtTime(c.start).replace(",", ".")} --> ${fmtSrtTime(c.end).replace(",", ".")}\n${c.text}\n`).join("\n");
+      return "WEBVTT\n\n" + cues.map(c => `${fmtSrtTime(c.start).replace(",", ".")} --> ${fmtSrtTime(c.end).replace(",", ".")}\n${wrapCaptionTwoLines(c.text, hasRtlChars(c.text) ? 32 : 38)}\n`).join("\n");
     }
 
     // =========================================================
@@ -3682,7 +4563,7 @@
           state.activeProjectId = openBtn.getAttribute("data-open-proj");
           saveState();
           syncTopbarProjectPill();
-          navigate("clipper");
+          navigate("workspace");
           return;
         }
         const renBtn = e.target.closest("[data-rename-proj]");
@@ -3729,12 +4610,19 @@
             $("mConfirmDelBtn").onclick = () => {
               if (sessionMedia[id] && sessionMedia[id].url) URL.revokeObjectURL(sessionMedia[id].url);
               delete sessionMedia[id];
-              (p.clips || []).forEach(c => delete state.selectedClipIds[c.id]);
+              (p.clips || []).forEach(c => {
+                delete state.selectedClipIds[c.id];
+                if (wsSelectedClipId === c.id) wsSelectedClipId = "full";
+              });
               state.exportedHistory.forEach(exp => {
                 if (exp.projectId === id) delete sessionRecordedBlobs[exp.id];
               });
               state.projects = state.projects.filter(x => x.id !== id);
-              if (state.activeProjectId === id) state.activeProjectId = state.projects[0]?.id || null;
+              if (state.activeProjectId === id) {
+                state.activeProjectId = state.projects[0]?.id || null;
+                wsLastAutoMediaUrl = null;
+                wsSelectedClipId = "full";
+              }
               saveState();
               closeModal();
               syncTopbarProjectPill();
@@ -4161,23 +5049,47 @@
       $("testBackendBtn").addEventListener("click", async () => {
         const base = $("setBackendUrl").value.trim().replace(/\/+$/, "");
         const box = $("backendTestBox");
+        const grid = $("backendServicesGrid");
+        grid.innerHTML = "";
         if (!base || !/^https?:\/\//i.test(base)) {
           showBox(box, "Enter a valid http:// or https:// backend URL first.");
           return;
         }
+        state.settings.backendUrl = base;
+        saveState();
         showBox(box, `Checking ${base}/health…`);
         try {
           const res = await fetch(`${base}/health`, { method: "GET" });
           if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            backendServices = data.services || {};
             box.className = "notice success";
-            box.textContent = `Connected! Backend responded HTTP ${res.status}.`;
+            box.textContent = `Connected! Backend v${data.version || "?"} online.`;
+            const labels = {
+              ffmpeg: "FFmpeg",
+              ffprobe: "ffprobe",
+              yt_dlp: "yt-dlp (URL)",
+              faster_whisper: "Whisper STT",
+              edge_tts: "Edge-TTS",
+              deep_translator: "Translator",
+              gemini_translate: "Gemini Translate"
+            };
+            grid.innerHTML = Object.entries(labels).map(([k, lbl]) => {
+              const up = Boolean(backendServices[k]);
+              return `<span class="status-chip ${up ? "ok" : ""}"><span class="dot"></span>${esc(lbl)}: ${up ? "Ready" : "Unavailable"}</span>`;
+            }).join("");
+            syncBackendBadge();
           } else {
+            backendServices = null;
             box.className = "notice warn";
             box.textContent = `Server reached, returned HTTP ${res.status}. Verify /health endpoint.`;
+            syncBackendBadge();
           }
         } catch (err) {
+          backendServices = null;
           box.className = "notice error";
           box.textContent = "Could not connect to backend (CORS blocked or server offline). Frontend continues working locally.";
+          syncBackendBadge();
         }
       });
 
@@ -4224,6 +5136,8 @@
             state.activeProjectId = null;
             state.settings = { ...defaultSettings };
             lastAutoClipMediaUrl = null;
+            wsLastAutoMediaUrl = null;
+            wsSelectedClipId = "full";
             closeModal();
             syncTopbarProjectPill();
             syncBackendBadge();
@@ -4246,12 +5160,930 @@
     }
 
     // =========================================================
+    // 17B. ALL-IN-ONE 9-STEP VERTICAL PROJECT WORKSPACE
+    // =========================================================
+    let wsRangeStopTime = null;
+    let wsLastAutoMediaUrl = null;
+    let wsSelectedClipId = "full";
+
+    function wsEnsureProject() {
+      const p = ensureProject("SK Studio Project");
+      if (!p.captionLang) p.captionLang = p.targetLang || "Urdu";
+      if (!p.focusTags) p.focusTags = ["hooks", "important", "engagement"];
+      if (!p.serverExports) p.serverExports = [];
+      if (!p.captionStyle) p.captionStyle = { ...defaultCaptionStyle, language: p.captionLang };
+      if (p.captionStyle.weight == null) p.captionStyle.weight = "800";
+      if (p.captionStyle.disableEffects == null) p.captionStyle.disableEffects = false;
+      if (!p.captionStyle.language) p.captionStyle.language = p.captionLang;
+      if (!p.translation) p.translation = {};
+      if (p.translation.scope == null) p.translation.scope = "full";
+      if (p.translation.voiceVolume == null) p.translation.voiceVolume = 100;
+      if (p.translation.origAudioMode == null) p.translation.origAudioMode = "mix";
+      if (p.translation.syncSpeech == null) p.translation.syncSpeech = true;
+      if (p.translation.preserveSpeaker == null) p.translation.preserveSpeaker = false;
+      return p;
+    }
+
+    async function wsEnsureBackendMediaId(proj, statusEl) {
+      const base = getBackendBase();
+      if (!base) throw new Error("No backend URL configured in Settings.");
+      if (proj.backendMediaId) return proj.backendMediaId;
+      const media = sessionMedia[proj.id];
+      if (!media || !media.file) throw new Error("Upload a local video file in Step 1 first.");
+      if (statusEl) { statusEl.className = "notice"; showBox(statusEl, "Uploading video to backend server…"); }
+      const fd = new FormData();
+      fd.append("file", media.file, media.name);
+      const res = await fetch(`${base}/api/v1/projects/upload`, { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `Upload failed (HTTP ${res.status})`);
+      proj.backendMediaId = data.mediaId;
+      if (data.thumbnailUrl) proj.thumbnailUrl = `${base}${data.thumbnailUrl}`;
+      if (data.videoCodec) {
+        proj.videoMeta = { ...(proj.videoMeta || {}), codecHint: `${data.videoCodec} / ${data.audioCodec || "none"}` };
+      }
+      saveState();
+      return data.mediaId;
+    }
+
+    function initWorkspaceView() {
+      // Sticky step jump pills
+      $("wsStepper").addEventListener("click", (e) => {
+        const pill = e.target.closest("[data-ws-jump]");
+        if (!pill) return;
+        document.querySelectorAll(".ws-step-pill").forEach(x => x.classList.remove("active"));
+        pill.classList.add("active");
+        const target = $(pill.getAttribute("data-ws-jump"));
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      populateLanguageSelect($("wsSrcLang"), state.settings.defaultSourceLang);
+      populateLanguageSelect($("wsTargetAudioLang"), state.settings.defaultTargetLang);
+      populateLanguageSelect($("wsCaptionLang"), state.settings.defaultTargetLang);
+
+      // Step 2: Quantity, duration, focus chips
+      const qtyOptions = [...CLIP_COUNTS, "custom", "max"];
+      $("wsClipQtyChips").innerHTML = qtyOptions.map(q =>
+        `<button class="chip" data-ws-qty="${q}">${q === "custom" ? "Custom" : q === "max" ? "Max Possible" : q}</button>`
+      ).join("");
+      $("wsClipQtyChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ws-qty]");
+        if (!b) return;
+        const v = b.getAttribute("data-ws-qty");
+        state.clipConfig.count = (v === "custom" || v === "max") ? v : Number(v);
+        saveState();
+        wsRenderClipperConfig();
+      });
+
+      $("wsClipDurChips").innerHTML = CLIP_DURATIONS.map(d =>
+        `<button class="chip" data-ws-dur="${d}">${d === "custom" ? "Custom" : d + "s"}</button>`
+      ).join("");
+      $("wsClipDurChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ws-dur]");
+        if (!b) return;
+        const v = b.getAttribute("data-ws-dur");
+        state.clipConfig.duration = v === "custom" ? "custom" : Number(v);
+        saveState();
+        wsRenderClipperConfig();
+      });
+
+      $("wsCustomQtyInput").addEventListener("input", () => {
+        state.clipConfig.customCount = Math.max(1, Math.min(50, Number($("wsCustomQtyInput").value) || 12));
+        wsRenderClipperConfig();
+      });
+      $("wsCustomDurInput").addEventListener("input", () => {
+        state.clipConfig.customDuration = Math.max(5, Number($("wsCustomDurInput").value) || 40);
+        wsRenderClipperConfig();
+      });
+
+      $("wsFocusChips").innerHTML = FOCUS_PRIORITIES.map(f =>
+        `<button class="chip purple" data-ws-focus="${f.id}">${esc(f.label)}</button>`
+      ).join("");
+      $("wsFocusChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ws-focus]");
+        if (!b) return;
+        const proj = wsEnsureProject();
+        const id = b.getAttribute("data-ws-focus");
+        if (proj.focusTags.includes(id)) proj.focusTags = proj.focusTags.filter(x => x !== id);
+        else proj.focusTags.push(id);
+        saveState();
+        wsRenderClipperConfig();
+      });
+
+      // Step 4: Ratio chips
+      $("wsRatioChips").innerHTML = ASPECT_RATIOS.map(r =>
+        `<button class="chip" data-ws-ar="${esc(r.id)}">${esc(r.label)}</button>`
+      ).join("");
+      $("wsRatioChips").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ws-ar]");
+        if (!b) return;
+        const proj = wsEnsureProject();
+        proj.editor.aspectRatio = b.getAttribute("data-ws-ar");
+        scheduleAutoSave();
+        wsApplyFinalPreview();
+        wsRenderStep4();
+      });
+      ["wsLayoutSelect", "wsCustomW", "wsCustomH"].forEach(id => {
+        $(id).addEventListener("input", () => {
+          const proj = wsEnsureProject();
+          proj.editor.layoutMode = $("wsLayoutSelect").value;
+          proj.editor.customW = Math.max(1, Number($("wsCustomW").value) || 4);
+          proj.editor.customH = Math.max(1, Number($("wsCustomH").value) || 5);
+          scheduleAutoSave();
+          wsRenderStep4();
+          wsApplyFinalPreview();
+        });
+      });
+      $("wsApplyRatioAllBtn").addEventListener("click", () => {
+        const proj = wsEnsureProject();
+        proj.clips.forEach(c => {
+          c.aspectRatio = proj.editor.aspectRatio;
+          c.layoutMode = proj.editor.layoutMode;
+        });
+        saveState();
+        wsRenderClipList();
+        toast("Applied format & layout to all clips.");
+      });
+
+      // Step 7: Font library cards
+      $("wsFontGrid").innerHTML = FONT_LIBRARY.map(f =>
+        `<button type="button" class="font-card" data-ws-font="${esc(f.css)}">
+          <span class="font-card-sample" style="font-family:${esc(f.css)};direction:${f.rtl ? "rtl" : "ltr"};">${esc(f.sample)}</span>
+          <span class="font-card-meta">${esc(f.label)}${f.rtl ? " • RTL" : ""}</span>
+        </button>`
+      ).join("");
+      $("wsFontGrid").addEventListener("click", (e) => {
+        const card = e.target.closest("[data-ws-font]");
+        if (!card) return;
+        const proj = wsEnsureProject();
+        proj.captionStyle.font = card.getAttribute("data-ws-font");
+        saveState();
+        wsRenderStep7();
+        wsApplyFinalPreview();
+      });
+
+      // Step 1: Upload / Replace & URL
+      $("wsFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const proj = wsEnsureProject();
+        const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi)$/i.test(file.name);
+        if (!file.type.startsWith("video/") && !extOk) {
+          showBox($("wsStep1Notice"), `Unsupported file "${file.name}".`);
+          return;
+        }
+        const codecInfo = await sniffVideoCodec(file);
+        if (sessionMedia[proj.id] && sessionMedia[proj.id].url) URL.revokeObjectURL(sessionMedia[proj.id].url);
+        const url = URL.createObjectURL(file);
+        sessionMedia[proj.id] = { url, file, name: file.name, size: file.size, duration: 0, width: 0, height: 0, type: file.type || "video/mp4", codecHint: `${codecInfo.container} / ${codecInfo.codec}` };
+        proj.backendMediaId = null;
+        proj.videoMeta = { name: file.name, size: file.size, duration: 0, width: 0, height: 0, type: file.type || "video/mp4", codecHint: `${codecInfo.container} / ${codecInfo.codec}` };
+        if (codecInfo.browserRisk) {
+          showBox($("wsCodecNotice"), `Detected ${codecInfo.container} / ${codecInfo.codec}. If playback fails, click "Fix Codec (FFmpeg H.264)" (requires backend) or convert to H.264/AAC MP4.`);
+          $("wsTranscodeBtn").classList.remove("hidden");
+        } else {
+          hideBox($("wsCodecNotice"));
+          $("wsTranscodeBtn").classList.toggle("hidden", !getBackendBase());
+        }
+        saveState();
+        renderWorkspaceView();
+        e.target.value = "";
+      });
+
+      $("wsOrigVideo").addEventListener("loadedmetadata", () => {
+        const proj = getActiveProject();
+        const media = getActiveSessionMedia();
+        const v = $("wsOrigVideo");
+        if (!proj || !media) return;
+        media.duration = v.duration || media.duration || 0;
+        media.width = v.videoWidth || 0;
+        media.height = v.videoHeight || 0;
+        proj.videoMeta = { ...(proj.videoMeta || {}), duration: media.duration, width: media.width, height: media.height };
+        if (wsLastAutoMediaUrl !== media.url && media.duration > 0) {
+          wsLastAutoMediaUrl = media.url;
+          $("wsManEnd").value = Math.min(30, media.duration).toFixed(1);
+          // Capture real thumbnail from first frame when safe
+          setTimeout(() => {
+            const thumb = captureVideoThumbnail(v);
+            if (thumb && !proj.thumbnailUrl) { proj.thumbnailUrl = thumb; wsRenderStep1(); }
+          }, 250);
+        }
+        saveState();
+        wsRenderStep1();
+      });
+
+      $("wsOrigVideo").addEventListener("timeupdate", () => {
+        const v = $("wsOrigVideo");
+        $("wsPlayheadPill").textContent = fmtTimeExact(v.currentTime);
+        if (wsRangeStopTime !== null && v.currentTime >= wsRangeStopTime) {
+          v.pause();
+          wsRangeStopTime = null;
+        }
+      });
+
+      $("wsOrigVideo").addEventListener("error", () => {
+        const v = $("wsOrigVideo");
+        if (!v.hasAttribute("src") || !v.getAttribute("src")) return;
+        showBox($("wsCodecNotice"), `${explainMediaError(v.error)} Click "Fix Codec (FFmpeg H.264)" with backend connected, or convert locally: ffmpeg -i input -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart fixed.mp4`);
+        $("wsTranscodeBtn").classList.remove("hidden");
+      });
+
+      $("wsLoadUrlBtn").addEventListener("click", async () => {
+        const url = $("wsUrlInput").value.trim();
+        const box = $("wsStep1Notice");
+        if (!/^https?:\/\//i.test(url)) {
+          box.className = "notice error";
+          showBox(box, "Enter a valid http:// or https:// YouTube or direct video link.");
+          return;
+        }
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
+          showBox(box, "Backend not connected: URL loading requires FastAPI + yt-dlp configured in Settings. No fake video was loaded.");
+          return;
+        }
+        box.className = "notice";
+        showBox(box, "Fetching URL via backend (yt-dlp)…");
+        try {
+          const res = await fetch(`${base}/api/v1/media/from-url`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const proj = wsEnsureProject();
+          proj.sourceUrl = url;
+          proj.backendMediaId = data.mediaId;
+          proj.thumbnailUrl = data.thumbnailUrl ? `${base}${data.thumbnailUrl}` : null;
+          proj.videoMeta = { name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", codecHint: `${data.videoCodec || ""} / ${data.audioCodec || ""}` };
+          sessionMedia[proj.id] = { url: `${base}${data.fileUrl}`, file: null, name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", isRemote: true };
+          saveState();
+          box.className = "notice success";
+          showBox(box, `Loaded "${data.originalName}" via backend.`);
+          renderWorkspaceView();
+        } catch (err) {
+          box.className = "notice error";
+          showBox(box, `URL fetch failed: ${err.message}`);
+        }
+      });
+
+      $("wsTranscodeBtn").addEventListener("click", async () => {
+        const box = $("wsStep1Notice");
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
+          showBox(box, "Connect your FastAPI + FFmpeg backend in Settings to transcode unsupported codecs automatically.");
+          return;
+        }
+        const proj = wsEnsureProject();
+        try {
+          const mid = await wsEnsureBackendMediaId(proj, box);
+          box.className = "notice";
+          showBox(box, "Transcoding video to browser-compatible H.264/AAC MP4…");
+          const res = await fetch(`${base}/api/v1/media/${encodeURIComponent(mid)}/transcode`, { method: "POST" });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          proj.backendMediaId = data.mediaId;
+          proj.videoMeta = { name: data.originalName, size: data.size, duration: data.duration, width: data.width, height: data.height, type: "video/mp4", codecHint: "h264 / aac" };
+          sessionMedia[proj.id] = { url: `${base}${data.fileUrl}`, file: null, name: data.originalName, size: data.size, duration: data.duration, width: data.width, height: data.height, type: "video/mp4", isRemote: true };
+          saveState();
+          hideBox($("wsCodecNotice"));
+          box.className = "notice success";
+          showBox(box, "Transcoded to H.264/AAC MP4! Playback updated.");
+          renderWorkspaceView();
+        } catch (err) {
+          box.className = "notice error";
+          showBox(box, `Transcode failed: ${err.message}`);
+        }
+      });
+
+      // Step 2: Manual cutter + Backend AI analyze
+      $("wsUseStartBtn").addEventListener("click", () => { $("wsManStart").value = $("wsOrigVideo").currentTime.toFixed(1); });
+      $("wsUseEndBtn").addEventListener("click", () => { $("wsManEnd").value = Math.max($("wsOrigVideo").currentTime, Number($("wsManStart").value) + 0.5).toFixed(1); });
+      $("wsPreviewRangeBtn").addEventListener("click", () => {
+        const media = getActiveSessionMedia();
+        if (!media) { toast("Upload a video in Step 1 first.", "warn"); return; }
+        const v = $("wsOrigVideo");
+        v.currentTime = Math.max(0, Number($("wsManStart").value) || 0);
+        wsRangeStopTime = Math.max(v.currentTime + 0.5, Number($("wsManEnd").value) || v.currentTime + 5);
+        v.play().catch(() => toast("Tap play on the video.", "warn"));
+      });
+      $("wsAddManClipBtn").addEventListener("click", () => {
+        const proj = wsEnsureProject();
+        const start = Number($("wsManStart").value);
+        const end = Number($("wsManEnd").value);
+        if (isNaN(start) || isNaN(end) || start < 0 || end <= start) { toast("End time must exceed start time.", "error"); return; }
+        const clip = {
+          id: uid("clip"),
+          title: $("wsManTitle").value.trim() || `Clip ${proj.clips.length + 1}`,
+          start: Number(start.toFixed(2)),
+          end: Number(end.toFixed(2)),
+          origin: "Manual",
+          viralScore: null,
+          aspectRatio: proj.editor.aspectRatio || "9:16",
+          layoutMode: proj.editor.layoutMode || "fullscreen"
+        };
+        proj.clips.push(clip);
+        state.selectedClipIds[clip.id] = true;
+        saveState();
+        $("wsManTitle").value = "";
+        wsRenderClipList();
+        wsRenderStep8Select();
+        toast(`Added clip "${clip.title}"`);
+      });
+
+      $("wsAnalyzeBtn").addEventListener("click", wsRunAnalyzeBackend);
+
+      // Step 5: Translate controls
+      ["wsSrcLang", "wsTargetAudioLang", "wsTranslateScope", "wsAutoDetectLang", "wsSrcText", "wsTargetText"].forEach(id => {
+        $(id).addEventListener("input", () => {
+          const proj = wsEnsureProject();
+          proj.sourceLang = $("wsSrcLang").value;
+          proj.targetLang = $("wsTargetAudioLang").value;
+          proj.translation.scope = $("wsTranslateScope").value;
+          proj.translation.autoDetect = $("wsAutoDetectLang").checked;
+          proj.translation.sourceText = $("wsSrcText").value;
+          proj.translation.targetText = $("wsTargetText").value;
+          $("wsTargetText").dir = RTL_LANGS.includes(proj.targetLang) || hasRtlChars(proj.translation.targetText) ? "rtl" : "ltr";
+          scheduleAutoSave();
+          wsUpdateLangBadge();
+        });
+      });
+      $("wsRunTranslateBtn").addEventListener("click", wsRunTranslateBackend);
+      $("wsCopyTargetToVoBtn").addEventListener("click", () => {
+        const proj = wsEnsureProject();
+        const txt = $("wsTargetText").value.trim() || $("wsSrcText").value.trim();
+        if (!txt) { toast("Enter or translate text first.", "warn"); return; }
+        proj.voiceOver.script = txt;
+        proj.captionStyle.sampleText = txt.slice(0, 140);
+        $("wsCapSampleInput").value = proj.captionStyle.sampleText;
+        saveState();
+        wsRenderStep7();
+        wsApplyFinalPreview();
+        toast("Sent script to AI Voice & Caption preview.");
+      });
+
+      // Step 6: Voice & dubbing controls
+      ["wsVoiceGender", "wsVoiceStyle", "wsVoiceSpeed", "wsVoiceVol", "wsSyncSpeech", "wsPreserveSpeaker", "wsOrigAudioMode", "wsOrigAudioVol"].forEach(id => {
+        $(id).addEventListener("input", () => {
+          const proj = wsEnsureProject();
+          proj.translation.voiceGender = $("wsVoiceGender").value;
+          proj.translation.voiceStyle = $("wsVoiceStyle").value;
+          proj.translation.voiceSpeed = Number($("wsVoiceSpeed").value);
+          proj.translation.voiceVolume = Number($("wsVoiceVol").value);
+          proj.translation.syncSpeech = $("wsSyncSpeech").checked;
+          proj.translation.preserveSpeaker = $("wsPreserveSpeaker").checked;
+          proj.translation.origAudioMode = $("wsOrigAudioMode").value;
+          proj.translation.originalAudioMix = Number($("wsOrigAudioVol").value);
+          $("wsVoiceSpeedVal").textContent = `${proj.translation.voiceSpeed.toFixed(2)}x`;
+          $("wsVoiceVolVal").textContent = `${proj.translation.voiceVolume}%`;
+          $("wsOrigAudioVolVal").textContent = `${proj.translation.originalAudioMix}%`;
+          scheduleAutoSave();
+        });
+      });
+      $("wsPreviewSpeechBtn").addEventListener("click", () => {
+        const proj = wsEnsureProject();
+        const txt = $("wsTargetText").value.trim() || $("wsSrcText").value.trim() || proj.voiceOver.script;
+        if (!txt) { toast("Enter text in Step 5 first to preview speech.", "warn"); return; }
+        speakBrowser(txt, proj.targetLang, proj.translation.voiceSpeed, 1.0);
+      });
+      $("wsGenerateDubBtn").addEventListener("click", wsRunGenerateDubBackend);
+
+      // Step 7: Captions controls
+      ["wsCaptionLang", "wsCapStyleMode", "wsCapPos", "wsCapSize", "wsCapWeight", "wsCapColor", "wsCapBg", "wsCapOutline", "wsCapDisableEffects", "wsCapSampleInput"].forEach(id => {
+        $(id).addEventListener("input", () => {
+          const proj = wsEnsureProject();
+          const c = proj.captionStyle;
+          proj.captionLang = $("wsCaptionLang").value;
+          c.language = proj.captionLang;
+          c.presetId = $("wsCapStyleMode").value;
+          c.position = $("wsCapPos").value;
+          c.size = Number($("wsCapSize").value);
+          c.weight = $("wsCapWeight").value;
+          c.color = $("wsCapColor").value;
+          c.bgColor = $("wsCapBg").value;
+          c.outlineColor = $("wsCapOutline").value;
+          c.disableEffects = $("wsCapDisableEffects").checked;
+          c.sampleText = $("wsCapSampleInput").value;
+          $("wsCapSizeVal").textContent = `${c.size}px`;
+          scheduleAutoSave();
+          wsRenderStep7();
+          wsApplyFinalPreview();
+          wsUpdateLangBadge();
+        });
+      });
+      $("wsDownloadSrtBtn").addEventListener("click", () => $("downloadSrtBtn").click());
+      $("wsDownloadVttBtn").addEventListener("click", () => $("downloadVttBtn").click());
+
+      // Step 8: Final video preview controls
+      $("wsPreviewClipSelect").addEventListener("change", () => {
+        wsSelectedClipId = $("wsPreviewClipSelect").value;
+        wsApplyFinalPreview();
+      });
+      const fv = $("wsFinalVideo");
+      const fb = $("wsFinalBgBlur");
+      $("wsPreviewPlayBtn").addEventListener("click", () => {
+        if (!getActiveSessionMedia()) { toast("Upload a video in Step 1 first.", "warn"); return; }
+        if (fv.paused) {
+          fv.play().catch(() => {});
+          if (fb.src) { fb.currentTime = fv.currentTime; fb.play().catch(() => {}); }
+        } else { fv.pause(); fb.pause(); }
+      });
+      fv.addEventListener("play", () => { $("wsPreviewPlayBtn").textContent = "Pause"; });
+      fv.addEventListener("pause", () => { $("wsPreviewPlayBtn").textContent = "Play"; });
+      fv.addEventListener("timeupdate", () => {
+        const dur = fv.duration || 0;
+        $("wsFinalTime").textContent = `${fmtTime(fv.currentTime)} / ${fmtTime(dur)}`;
+        if (dur > 0) $("wsFinalSeek").value = ((fv.currentTime / dur) * 100).toFixed(1);
+        const proj = getActiveProject();
+        if (proj && proj.cues && proj.cues.length > 0) {
+          const ov = $("wsFinalCaptionOverlay");
+          const cue = proj.cues.find(c => fv.currentTime >= c.start && fv.currentTime <= c.end);
+          if (cue) {
+            const frac = (fv.currentTime - cue.start) / Math.max(0.2, cue.end - cue.start);
+            const wordIdx = Math.floor(frac * cue.text.split(/\s+/).length);
+            ov.classList.remove("hidden");
+            applyCaptionStyleToElement(ov, proj.captionStyle, cue.text, wordIdx);
+          } else if (!fv.paused) {
+            ov.classList.add("hidden");
+          }
+        }
+      });
+      $("wsFinalSeek").addEventListener("input", () => {
+        if (fv.duration > 0) {
+          const t = (Number($("wsFinalSeek").value) / 100) * fv.duration;
+          fv.currentTime = t;
+          if (fb.src) fb.currentTime = t;
+        }
+      });
+
+      // Step 9 + header buttons
+      $("wsSaveProjectBtn").addEventListener("click", () => { saveState(); toast("Project saved locally."); });
+      $("wsOneClickBtn").addEventListener("click", wsRunOneClickPipeline);
+      $("wsRenderMp4Btn").addEventListener("click", wsRunRenderMp4Backend);
+      $("wsBrowserWebmBtn").addEventListener("click", exportSelectedClipWebm);
+      $("wsZipBundleBtn").addEventListener("click", exportProjectZip);
+    }
+
+    async function wsRunAnalyzeBackend() {
+      const box = $("wsStep2Notice");
+      const base = getBackendBase();
+      if (!base) {
+        box.className = "notice warn";
+        showBox(box, "Backend not connected: AI highlight analysis & Whisper transcription require your FastAPI server URL in Settings. No fake clips or viral scores were created — use the Quick Manual Clip Cutter on the right anytime.");
+        return { ok: false, error: "Backend not connected." };
+      }
+      const proj = wsEnsureProject();
+      try {
+        const mid = await wsEnsureBackendMediaId(proj, box);
+        const targetDur = state.clipConfig.duration === "custom" ? (state.clipConfig.customDuration || 40) : state.clipConfig.duration;
+        let qty = state.clipConfig.count;
+        if (qty === "custom") qty = state.clipConfig.customCount || 12;
+        if (qty === "max") qty = Math.min(50, Math.max(1, Math.floor(((proj.videoMeta?.duration || 300) / Math.max(10, targetDur)))));
+        box.className = "notice";
+        showBox(box, "Analyzing video on backend (ffprobe / Whisper)…");
+        const res = await fetch(`${base}/api/v1/projects/analyze`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mediaId: mid,
+            clipCount: Number(qty) || 5,
+            targetDurationSec: Number(targetDur) || 30,
+            sourceLanguage: proj.translation.autoDetect ? "Auto" : proj.sourceLang
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        if (Array.isArray(data.clips)) {
+          data.clips.forEach(c => {
+            const nc = { id: uid("clip"), title: c.title, start: c.start, end: c.end, origin: c.origin || "Backend", viralScore: c.viralScore ?? null, reason: c.reason || "", aspectRatio: proj.editor.aspectRatio, layoutMode: proj.editor.layoutMode };
+            proj.clips.push(nc);
+            state.selectedClipIds[nc.id] = true;
+          });
+        }
+        if (Array.isArray(data.cues) && data.cues.length) {
+          proj.cues = data.cues;
+          proj.translation.sourceText = data.cues.map(c => c.text).join(" ");
+        }
+        saveState();
+        box.className = "notice success";
+        showBox(box, `${data.note || "Analysis complete."} (${(data.clips || []).length} clips, ${(data.cues || []).length} cues)`);
+        renderWorkspaceView();
+        return { ok: true, count: (data.clips || []).length };
+      } catch (err) {
+        box.className = "notice error";
+        showBox(box, `Analysis failed: ${err.message}`);
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function wsRunTranslateBackend() {
+      const box = $("wsStep5Notice");
+      const base = getBackendBase();
+      if (!base) {
+        box.className = "notice warn";
+        showBox(box, "Backend not connected: AI translation requires your FastAPI server (GEMINI_API_KEY env or deep-translator). No fake translation was produced.");
+        return;
+      }
+      const proj = wsEnsureProject();
+      const text = $("wsSrcText").value.trim() || proj.cues.map(c => c.text).join(" ");
+      if (!text) {
+        box.className = "notice warn";
+        showBox(box, "Add source transcript text or run Whisper analysis in Step 2 first.");
+        return;
+      }
+      box.className = "notice";
+      showBox(box, `Translating to ${proj.targetLang}…`);
+      try {
+        const res = await fetch(`${base}/api/v1/translate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, sourceLanguage: proj.translation.autoDetect ? "Auto" : proj.sourceLang, targetLanguage: proj.targetLang })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        proj.translation.targetText = data.translatedText || "";
+        $("wsTargetText").value = proj.translation.targetText;
+        $("wsTargetText").dir = RTL_LANGS.includes(proj.targetLang) ? "rtl" : "ltr";
+        saveState();
+        box.className = "notice success";
+        showBox(box, `Translated via ${data.provider || "backend"}.`);
+      } catch (err) {
+        box.className = "notice error";
+        showBox(box, `Translation failed: ${err.message}`);
+      }
+    }
+
+    async function wsRunGenerateDubBackend() {
+      const box = $("wsStep6Notice");
+      const base = getBackendBase();
+      if (!base) {
+        box.className = "notice warn";
+        showBox(box, "Backend not connected: neural Edge-TTS dubbing requires your FastAPI server URL in Settings. Use 'Preview Browser Speech' locally.");
+        return;
+      }
+      const proj = wsEnsureProject();
+      const text = $("wsTargetText").value.trim() || $("wsSrcText").value.trim() || proj.voiceOver.script;
+      if (!text) {
+        box.className = "notice warn";
+        showBox(box, "Enter or translate a script in Step 5 first.");
+        return;
+      }
+      box.className = "notice";
+      showBox(box, `Synthesizing ${proj.targetLang} (${proj.translation.voiceGender}) neural voice…`);
+      try {
+        const res = await fetch(`${base}/api/v1/tts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, language: proj.targetLang, gender: proj.translation.voiceGender, rate: proj.translation.voiceSpeed })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        proj.dubAudioMediaId = data.mediaId;
+        proj.dubAudioUrl = `${base}${data.audioUrl}`;
+        saveState();
+        const aud = $("wsDubAudioPreview");
+        aud.src = proj.dubAudioUrl;
+        aud.classList.remove("hidden");
+        box.className = "notice success";
+        showBox(box, `Generated neural audio (${data.voice}, ${fmtBytes(data.size || 0)}).`);
+      } catch (err) {
+        box.className = "notice error";
+        showBox(box, `Neural TTS failed: ${err.message}`);
+      }
+    }
+
+    async function wsRunRenderMp4Backend() {
+      const box = $("wsExportResultBox");
+      const base = getBackendBase();
+      if (!base) {
+        box.className = "notice warn";
+        showBox(box, "Backend not connected: MP4 FFmpeg rendering requires your FastAPI backend URL in Settings. Use WebM export or ZIP Bundle locally.");
+        return { ok: false, error: "Backend not connected." };
+      }
+      const proj = wsEnsureProject();
+      if (!proj.clips.length) {
+        box.className = "notice warn";
+        showBox(box, "Add or generate at least one clip in Steps 2–3 before rendering MP4s.");
+        return { ok: false, error: "No clips to render." };
+      }
+      try {
+        const mid = await wsEnsureBackendMediaId(proj, box);
+        $("wsExportProgressWrap").classList.remove("hidden");
+        $("wsExportProgLabel").textContent = "Rendering MP4 clips via FFmpeg…";
+        $("wsExportProgPct").textContent = "55%";
+        $("wsExportProgFill").style.width = "55%";
+        const origVol = proj.translation.origAudioMode === "mute" ? 0 : proj.translation.origAudioMode === "keep" ? 1 : (proj.translation.originalAudioMix / 100);
+        const selected = proj.clips.filter(c => state.selectedClipIds[c.id]);
+        const targetClips = selected.length ? selected : proj.clips;
+        const res = await fetch(`${base}/api/v1/clips/render`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mediaId: mid,
+            resolution: $("wsExpRes").value,
+            origVolume: origVol,
+            dubAudioMediaId: proj.dubAudioMediaId || null,
+            dubVolume: (proj.translation.voiceVolume || 100) / 100,
+            cues: proj.cues || [],
+            burnCaptions: $("wsExpBurnCaps").checked,
+            clips: targetClips.map(c => ({
+              id: c.id, title: c.title, start: c.start, end: c.end,
+              aspectRatio: c.aspectRatio || proj.editor.aspectRatio,
+              layoutMode: c.layoutMode || proj.editor.layoutMode,
+              customW: proj.editor.customW || 4,
+              customH: proj.editor.customH || 5,
+              speed: proj.editor.speed || 1
+            }))
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        proj.serverExports = (data.clips || []).map(c => ({ ...c, fullUrl: `${base}${c.downloadUrl}` }));
+        proj.serverZipUrl = data.zipUrl ? `${base}${data.zipUrl}` : null;
+        proj.status = "exported";
+        saveState();
+        $("wsExportProgLabel").textContent = "MP4 render complete";
+        $("wsExportProgPct").textContent = "100%";
+        $("wsExportProgFill").style.width = "100%";
+        box.className = "notice success";
+        showBox(box, `Rendered ${proj.serverExports.length} real MP4 clip(s) on server!`);
+        wsRenderServerExports(proj);
+        return { ok: true, count: proj.serverExports.length };
+      } catch (err) {
+        $("wsExportProgressWrap").classList.add("hidden");
+        box.className = "notice error";
+        showBox(box, `MP4 render failed: ${err.message}`);
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function wsRunOneClickPipeline() {
+      const topBox = $("wsPipelineStatusBox");
+      if (!getBackendBase()) {
+        topBox.className = "notice warn";
+        showBox(topBox, "One-click cloud processing requires your FastAPI backend URL in Settings. Your manual clipping, aspect ratio, caption styling, WebM export & ZIP tools all work locally right now.");
+        $("ws-step-9").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      topBox.className = "notice";
+      showBox(topBox, "Running pipeline: Analyze → Render MP4 clips…");
+      const analyzeRes = await wsRunAnalyzeBackend();
+      if (!analyzeRes || !analyzeRes.ok) {
+        topBox.className = "notice error";
+        showBox(topBox, `Pipeline stopped during analysis: ${analyzeRes?.error || "Unknown error"}`);
+        $("ws-step-2").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      const proj = wsEnsureProject();
+      if (!proj.clips.length) {
+        topBox.className = "notice warn";
+        showBox(topBox, "Analysis completed, but no clips were created. Add clips manually in Step 2 or adjust settings.");
+        $("ws-step-2").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      const renderRes = await wsRunRenderMp4Backend();
+      if (!renderRes || !renderRes.ok) {
+        topBox.className = "notice error";
+        showBox(topBox, `Analysis succeeded, but MP4 render failed: ${renderRes?.error || "Unknown error"}`);
+        $("ws-step-9").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      topBox.className = "notice success";
+      showBox(topBox, `Pipeline complete! Rendered ${renderRes.count || 0} MP4 clip(s) — download in Step 9.`);
+      $("ws-step-9").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function wsRenderStep1() {
+      const proj = getActiveProject();
+      const media = getActiveSessionMedia();
+      bindVideoSource($("wsOrigVideo"), media);
+      $("wsOrigEmpty").classList.toggle("hidden", Boolean(media));
+      $("wsMetaName").textContent = media ? media.name : (proj?.videoMeta?.name || "—");
+      $("wsMetaDur").textContent = fmtTime(media?.duration || proj?.videoMeta?.duration || 0);
+      $("wsMetaSize").textContent = fmtBytes(media?.size || proj?.videoMeta?.size || 0);
+      $("wsMetaRes").textContent = (media?.width || proj?.videoMeta?.width) ? `${media?.width || proj.videoMeta.width}×${media?.height || proj.videoMeta.height}` : "—";
+      $("wsMetaCodec").textContent = media?.codecHint || proj?.videoMeta?.codecHint || "—";
+      $("wsMetaSource").textContent = proj?.sourceUrl ? "URL / Backend" : "Local File";
+      const thumb = $("wsThumbImg");
+      if (proj?.thumbnailUrl) { thumb.src = proj.thumbnailUrl; thumb.classList.remove("hidden"); }
+      else thumb.classList.add("hidden");
+      $("wsTranscodeBtn").classList.toggle("hidden", !(media && getBackendBase()));
+    }
+
+    function wsRenderClipperConfig() {
+      const proj = getActiveProject();
+      document.querySelectorAll("[data-ws-qty]").forEach(b => b.classList.toggle("active", String(state.clipConfig.count) === b.getAttribute("data-ws-qty")));
+      document.querySelectorAll("[data-ws-dur]").forEach(b => b.classList.toggle("active", String(state.clipConfig.duration) === b.getAttribute("data-ws-dur")));
+      $("wsCustomQtyWrap").classList.toggle("hidden", state.clipConfig.count !== "custom");
+      $("wsCustomDurWrap").classList.toggle("hidden", state.clipConfig.duration !== "custom");
+      $("wsClipQtyLabel").textContent = state.clipConfig.count === "max" ? "Max possible" : state.clipConfig.count === "custom" ? `${state.clipConfig.customCount || 12} clips` : `${state.clipConfig.count} clips`;
+      $("wsClipDurLabel").textContent = state.clipConfig.duration === "custom" ? `${state.clipConfig.customDuration || 40}s` : `${state.clipConfig.duration}s`;
+      document.querySelectorAll("[data-ws-focus]").forEach(b => b.classList.toggle("active", (proj?.focusTags || []).includes(b.getAttribute("data-ws-focus"))));
+    }
+
+    function wsRenderClipList() {
+      const proj = getActiveProject();
+      const clips = proj ? proj.clips : [];
+      $("wsClipCount").textContent = clips.length;
+      const host = $("wsClipList");
+      if (!clips.length) {
+        host.innerHTML = `<div class="muted small" style="text-align:center;padding:18px;border:1px dashed var(--border);border-radius:12px;">No clips yet — add clips manually or run Backend AI Analysis in Step 2.</div>`;
+        return;
+      }
+      host.innerHTML = clips.map(c => {
+        const dur = Math.max(0, c.end - c.start).toFixed(1);
+        const ar = c.aspectRatio || proj.editor.aspectRatio || "9:16";
+        const lm = c.layoutMode || proj.editor.layoutMode || "fullscreen";
+        const checked = Boolean(state.selectedClipIds[c.id]);
+        return `<div class="item-card ${checked ? "selected" : ""}">
+          <div class="row-between">
+            <label class="row" style="cursor:pointer;font-weight:700;"><input type="checkbox" data-ws-chk="${esc(c.id)}" ${checked ? "checked" : ""} />${esc(c.title)}</label>
+            <span class="status-chip cyan">${esc(c.origin)}</span>
+          </div>
+          <div class="badge-table">
+            <span class="kv-pill mono">${fmtTimeExact(c.start)} → ${fmtTimeExact(c.end)} (${dur}s)</span>
+            <span class="kv-pill">Viral <b>${c.viralScore == null ? "Pending AI" : c.viralScore + "/100"}</b></span>
+          </div>
+          <div class="row">
+            <select class="select" data-ws-car="${esc(c.id)}" style="width:auto;padding:6px 8px;font-size:12px;">${ASPECT_RATIOS.map(r => `<option value="${esc(r.id)}"${r.id === ar ? " selected" : ""}>${esc(r.label)}</option>`).join("")}</select>
+            <select class="select" data-ws-clm="${esc(c.id)}" style="width:auto;padding:6px 8px;font-size:12px;">
+              <option value="fullscreen"${lm === "fullscreen" ? " selected" : ""}>Full-screen</option>
+              <option value="blurred"${lm === "blurred" ? " selected" : ""}>Blurred Bg</option>
+              <option value="auto-reframe"${lm === "auto-reframe" ? " selected" : ""}>Auto Track</option>
+              <option value="face-track"${lm === "face-track" ? " selected" : ""}>Face Track</option>
+              <option value="gaming-split"${lm === "gaming-split" ? " selected" : ""}>Gaming Split</option>
+              <option value="facecam-top"${lm === "facecam-top" ? " selected" : ""}>Facecam + Game</option>
+            </select>
+            <button class="btn btn-sm btn-outline-cyan" data-ws-prev="${esc(c.id)}">Preview</button>
+            <button class="btn btn-sm btn-danger" data-ws-del="${esc(c.id)}">Delete</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      host.querySelectorAll("[data-ws-chk]").forEach(el => el.addEventListener("change", () => {
+        state.selectedClipIds[el.getAttribute("data-ws-chk")] = el.checked;
+        el.closest(".item-card").classList.toggle("selected", el.checked);
+      }));
+      host.querySelectorAll("[data-ws-car]").forEach(el => el.addEventListener("change", () => {
+        const clip = clips.find(x => x.id === el.getAttribute("data-ws-car"));
+        if (clip) { clip.aspectRatio = el.value; saveState(); wsApplyFinalPreview(); }
+      }));
+      host.querySelectorAll("[data-ws-clm]").forEach(el => el.addEventListener("change", () => {
+        const clip = clips.find(x => x.id === el.getAttribute("data-ws-clm"));
+        if (clip) { clip.layoutMode = el.value; saveState(); wsApplyFinalPreview(); }
+      }));
+      host.querySelectorAll("[data-ws-prev]").forEach(el => el.addEventListener("click", () => {
+        const clip = clips.find(x => x.id === el.getAttribute("data-ws-prev"));
+        if (!clip) return;
+        wsSelectedClipId = clip.id;
+        $("wsPreviewClipSelect").value = clip.id;
+        wsApplyFinalPreview();
+        const fv = $("wsFinalVideo");
+        if (getActiveSessionMedia()) { fv.currentTime = clip.start; fv.play().catch(() => {}); }
+        $("ws-step-8").scrollIntoView({ behavior: "smooth" });
+      }));
+      host.querySelectorAll("[data-ws-del]").forEach(el => el.addEventListener("click", () => {
+        const id = el.getAttribute("data-ws-del");
+        proj.clips = proj.clips.filter(x => x.id !== id);
+        delete state.selectedClipIds[id];
+        if (wsSelectedClipId === id) wsSelectedClipId = "full";
+        saveState();
+        wsRenderClipList();
+        wsRenderStep8Select();
+        wsApplyFinalPreview();
+      }));
+    }
+
+    function wsRenderStep4() {
+      const proj = getActiveProject();
+      const ar = proj?.editor?.aspectRatio || "9:16";
+      document.querySelectorAll("[data-ws-ar]").forEach(b => b.classList.toggle("active", b.getAttribute("data-ws-ar") === ar));
+      $("wsCustomRatioWrap").classList.toggle("hidden", ar !== "custom");
+      if (proj) {
+        $("wsLayoutSelect").value = proj.editor.layoutMode || "fullscreen";
+        $("wsCustomW").value = proj.editor.customW || 4;
+        $("wsCustomH").value = proj.editor.customH || 5;
+      }
+    }
+
+    function wsRenderStep7() {
+      const proj = getActiveProject();
+      const c = proj?.captionStyle || defaultCaptionStyle;
+      $("wsCaptionLang").value = proj?.captionLang || c.language || "Urdu";
+      $("wsCapStyleMode").value = c.presetId || "bold-yellow";
+      $("wsCapPos").value = c.position || "bottom";
+      $("wsCapSize").value = c.size || 20;
+      $("wsCapSizeVal").textContent = `${c.size || 20}px`;
+      $("wsCapWeight").value = String(c.weight || "800");
+      $("wsCapColor").value = c.color || "#facc15";
+      $("wsCapBg").value = c.bgColor || "#050a18";
+      $("wsCapOutline").value = c.outlineColor || "#000000";
+      $("wsCapDisableEffects").checked = Boolean(c.disableEffects);
+      $("wsCapSampleInput").value = c.sampleText || "";
+      $("wsCueCount").textContent = proj?.cues?.length || 0;
+      document.querySelectorAll("[data-ws-font]").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-ws-font") === c.font));
+      applyCaptionStyleToElement($("wsMiniCapPreview"), c, c.sampleText || "Sample 2-line caption preview");
+    }
+
+    function wsRenderStep8Select() {
+      const proj = getActiveProject();
+      const sel = $("wsPreviewClipSelect");
+      const opts = `<option value="full">Full Video</option>` + (proj?.clips || []).map(c => `<option value="${esc(c.id)}">${esc(c.title)} (${fmtTimeExact(c.start)}–${fmtTimeExact(c.end)})</option>`).join("");
+      sel.innerHTML = opts;
+      sel.value = (wsSelectedClipId === "full" || (proj?.clips || []).some(c => c.id === wsSelectedClipId)) ? wsSelectedClipId : "full";
+    }
+
+    function wsUpdateLangBadge() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      $("wsFinalLangMix").textContent = `Audio: ${proj.sourceLang} → ${proj.targetLang} | Cap: ${proj.captionLang || proj.targetLang}`;
+    }
+
+    function wsApplyFinalPreview() {
+      const proj = getActiveProject();
+      const media = getActiveSessionMedia();
+      const clip = (proj?.clips || []).find(c => c.id === wsSelectedClipId);
+      const ar = clip?.aspectRatio || proj?.editor?.aspectRatio || "9:16";
+      const lm = clip?.layoutMode || proj?.editor?.layoutMode || "fullscreen";
+      const found = ASPECT_RATIOS.find(r => r.id === ar);
+      const frame = $("wsFinalFrame");
+      let css = "9 / 16", vert = true;
+      if (ar === "custom") { css = `${proj?.editor?.customW || 4} / ${proj?.editor?.customH || 5}`; vert = (proj?.editor?.customH || 5) >= (proj?.editor?.customW || 4); }
+      else if (ar === "original" && media?.width && media?.height) { css = `${media.width} / ${media.height}`; vert = media.height >= media.width; }
+      else if (found) { css = found.css; vert = found.vertical; }
+      frame.style.aspectRatio = css;
+      frame.classList.toggle("vertical-cap", vert);
+      bindVideoSource($("wsFinalVideo"), media);
+      bindVideoSource($("wsFinalBgBlur"), media);
+      $("wsFinalEmpty").classList.toggle("hidden", Boolean(media));
+      $("wsFinalVideo").classList.toggle("contain", lm === "blurred");
+      $("wsFinalBgBlur").classList.toggle("hidden", !(lm === "blurred" && media));
+      $("wsFinalSplitOverlay").classList.toggle("hidden", lm !== "gaming-split" && lm !== "facecam-top");
+      $("wsFinalReframeGuide").classList.toggle("hidden", lm !== "auto-reframe" && lm !== "face-track");
+      $("wsFinalReframeGuide").textContent = lm === "face-track" ? "FACE TRACKING (BACKEND)" : "AUTO SUBJECT TRACKING (BACKEND)";
+      $("wsFinalBadge").textContent = `${ar} • ${lm}`;
+      $("wsFinalCaptionOverlay").classList.remove("hidden");
+      applyCaptionStyleToElement($("wsFinalCaptionOverlay"), proj?.captionStyle || defaultCaptionStyle, proj?.captionStyle?.sampleText || "Final preview caption");
+      wsUpdateLangBadge();
+    }
+
+    function wsRenderServerExports(proj) {
+      const host = $("wsServerExportLinks");
+      if (!proj?.serverExports?.length) { host.innerHTML = ""; return; }
+      const safeHref = (u) => /^(https?:\/\/|\/)/i.test(String(u || "")) ? esc(u) : "#";
+      host.innerHTML = (proj.serverZipUrl ? `<a class="btn btn-sm btn-purple" href="${safeHref(proj.serverZipUrl)}" target="_blank" rel="noopener">Download Server ZIP (All MP4 Clips)</a>` : "") +
+        proj.serverExports.map(c => `<div class="item-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+          <span><b>${esc(c.filename)}</b> <span class="muted small">(${fmtBytes(c.size || 0)})</span></span>
+          <a class="btn btn-sm btn-outline-cyan" href="${safeHref(c.fullUrl)}" target="_blank" rel="noopener">Download MP4</a>
+        </div>`).join("");
+    }
+
+    function renderWorkspaceView() {
+      const proj = wsEnsureProject();
+      $("wsProjectTitle").textContent = proj.title;
+      $("wsProjectSub").textContent = `${proj.sourceLang} → ${proj.targetLang} audio • ${proj.captionLang || proj.targetLang} captions • All 9 steps synced`;
+      wsRenderStep1();
+      wsRenderClipperConfig();
+      wsRenderClipList();
+      wsRenderStep4();
+      $("wsSrcLang").value = proj.sourceLang;
+      $("wsTargetAudioLang").value = proj.targetLang;
+      $("wsTranslateScope").value = proj.translation.scope || "full";
+      $("wsAutoDetectLang").checked = proj.translation.autoDetect !== false;
+      $("wsSrcText").value = proj.translation.sourceText || "";
+      $("wsTargetText").value = proj.translation.targetText || "";
+      $("wsTargetText").dir = (RTL_LANGS.includes(proj.targetLang) || hasRtlChars(proj.translation.targetText)) ? "rtl" : "ltr";
+      $("wsVoiceGender").value = proj.translation.voiceGender || "male";
+      $("wsVoiceStyle").value = proj.translation.voiceStyle || "conversational";
+      $("wsVoiceSpeed").value = proj.translation.voiceSpeed || 1;
+      $("wsVoiceSpeedVal").textContent = `${(proj.translation.voiceSpeed || 1).toFixed(2)}x`;
+      $("wsVoiceVol").value = proj.translation.voiceVolume ?? 100;
+      $("wsVoiceVolVal").textContent = `${proj.translation.voiceVolume ?? 100}%`;
+      $("wsOrigAudioMode").value = proj.translation.origAudioMode || "mix";
+      $("wsOrigAudioVol").value = proj.translation.originalAudioMix ?? 15;
+      $("wsOrigAudioVolVal").textContent = `${proj.translation.originalAudioMix ?? 15}%`;
+      $("wsSyncSpeech").checked = proj.translation.syncSpeech !== false;
+      $("wsPreserveSpeaker").checked = Boolean(proj.translation.preserveSpeaker);
+      if (proj.dubAudioUrl) {
+        $("wsDubAudioPreview").src = proj.dubAudioUrl;
+        $("wsDubAudioPreview").classList.remove("hidden");
+      } else {
+        $("wsDubAudioPreview").classList.add("hidden");
+      }
+      wsRenderStep7();
+      wsRenderStep8Select();
+      wsApplyFinalPreview();
+      wsRenderServerExports(proj);
+      syncBackendBadge();
+    }
+
+    // =========================================================
     // 18. BOOTSTRAP
     // =========================================================
     function refreshActiveView() {
       syncTopbarProjectPill();
       switch (state.currentView) {
         case "dashboard": renderDashboard(); break;
+        case "workspace": renderWorkspaceView(); break;
         case "clipper": renderClipperView(); break;
         case "editor": renderEditorView(); break;
         case "captions": renderCaptionsView(); break;
@@ -4266,8 +6098,10 @@
     function init() {
       loadState();
       document.body.classList.toggle("glow-low", state.settings.neonGlow === false);
+      document.body.classList.toggle("sidebar-collapsed", Boolean(state.settings.sidebarCollapsed));
       buildNavigation();
       initUploadView();
+      initWorkspaceView();
       initClipperView();
       initEditorView();
       initCaptionsView();
