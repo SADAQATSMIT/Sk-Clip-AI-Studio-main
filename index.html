@@ -1289,6 +1289,92 @@
     .check-chip:hover { border-color: var(--parrot); background: var(--parrot-soft); }
     .check-chip input { width: 15px; height: 15px; }
 
+    /* Live Video & Backend Diagnostics Panel (white / parrot-green / black theme) */
+    .diag-panel {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #f9fafb;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .diag-panel > summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      user-select: none;
+      padding: 2px 0;
+    }
+    .diag-panel > summary::-webkit-details-marker { display: none; }
+    .diag-panel > summary::after {
+      content: "Hide";
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--parrot-dark, #15803d);
+    }
+    .diag-panel:not([open]) > summary::after { content: "Show"; }
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .diag-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-width: 0;
+    }
+    .diag-k {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted, #4b5563);
+    }
+    .diag-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .diag-v.ok { color: #15803d; font-weight: 700; }
+    .diag-v.warn { color: #b45309; font-weight: 700; }
+    .diag-v.err { color: #b91c1c; font-weight: 700; }
+    .diag-note {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-soft, #374151);
+      line-height: 1.4;
+    }
+    .preview-source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+    }
+    .preview-source-pill.ok {
+      border-color: var(--parrot);
+      background: var(--parrot-soft);
+      color: #14532d;
+    }
+
     /* Respect reduced-motion & keep mobile super smooth */
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -1530,7 +1616,7 @@
 
             <div class="grid grid-editor">
               <div class="card stack">
-                <input type="file" id="videoFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" class="hidden" />
+                <input type="file" id="videoFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv,.3gp,.avi" class="hidden" />
                 <div class="dropzone" id="videoDropzone" tabindex="0" role="button" aria-label="Upload video file">
                   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.9">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1580,6 +1666,11 @@
                     <button class="btn btn-sm btn-secondary hidden" id="uploadTranscodeBtn" type="button">Fix Codec (FFmpeg H.264)</button>
                   </div>
                   <div class="notice hidden" id="uploadTranscodeStatus"></div>
+                  <details class="diag-panel" id="uploadDiagPanel" open>
+                    <summary>Video &amp; Backend Diagnostics</summary>
+                    <div class="diag-grid" id="uploadDiagGrid"></div>
+                    <div class="diag-note" id="uploadDiagNote"></div>
+                  </details>
                 </div>
               </div>
 
@@ -1653,7 +1744,7 @@
                 <div class="row">
                   <label class="btn btn-sm btn-outline-cyan" style="margin:0;">
                     Upload / Replace Video
-                    <input type="file" id="wsFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" class="hidden" />
+                    <input type="file" id="wsFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv,.3gp,.avi" class="hidden" />
                   </label>
                   <button class="btn btn-sm hidden" id="wsTranscodeBtn">Fix Codec (FFmpeg H.264)</button>
                 </div>
@@ -1687,6 +1778,11 @@
                   </div>
                   <div class="notice warn hidden" id="wsCodecNotice"></div>
                   <div class="notice hidden" id="wsStep1Notice"></div>
+                  <details class="diag-panel" id="wsDiagPanel" open>
+                    <summary>Video &amp; Backend Diagnostics</summary>
+                    <div class="diag-grid" id="wsDiagGrid"></div>
+                    <div class="diag-note" id="wsDiagNote"></div>
+                  </details>
                 </div>
               </div>
             </div>
@@ -2010,7 +2106,7 @@
               <div class="stage-wrap">
                 <div class="aspect-frame" id="wsFinalFrame" style="aspect-ratio:9 / 16;">
                   <video id="wsFinalBgBlur" class="aspect-bg-blur hidden" muted playsinline loop></video>
-                  <video id="wsFinalVideo" class="aspect-video-main hidden" playsinline></video>
+                  <video id="wsFinalVideo" class="aspect-video-main hidden" controls playsinline></video>
                   <div class="aspect-empty" id="wsFinalEmpty">
                     <strong>Upload a video in Step 1 to see final playback</strong>
                     <span class="small">Live format, layout &amp; 2-line caption overlay preview are active.</span>
@@ -2024,8 +2120,9 @@
                   <div class="caption-overlay" id="wsFinalCaptionOverlay">Final preview caption</div>
                 </div>
                 <input type="range" id="wsFinalSeek" min="0" max="100" step="0.1" value="0" aria-label="Final preview seek bar" />
-                <div class="row-between" style="width:100%;">
+                <div class="row-between" style="width:100%;flex-wrap:wrap;gap:6px;">
                   <span class="kv-pill mono" id="wsFinalTime">00:00 / 00:00</span>
+                  <span class="preview-source-pill" id="wsFinalSourcePill">Source: None</span>
                   <span class="kv-pill" id="wsFinalLangMix">Audio: EN → UR | Cap: UR</span>
                 </div>
               </div>
@@ -3113,19 +3210,180 @@
       triggerDownload(blob, filename, mime);
     }
 
-    async function snapshotPickedFile(file, fallbackMime = "video/mp4") {
-      // Read bytes into an owned in-memory Blob immediately so Android Chrome cannot revoke content:// access later
-      const safeMime = (file && file.type && file.type.startsWith("video/")) ? file.type : guessMimeFromFilename(file?.name || fallbackMime);
-      if (file && file.size > 0 && file.size <= MAX_CACHED_FILE_BYTES) {
+    function readBlobViaFileReader(blob) {
+      return new Promise((resolve, reject) => {
+        if (typeof FileReader === "undefined") {
+          reject(new Error("FileReader unavailable"));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (reader.result instanceof ArrayBuffer) resolve(reader.result);
+          else reject(new Error("FileReader returned unexpected result type"));
+        };
+        reader.onerror = () => reject(reader.error || new Error("FileReader read failed"));
+        reader.onabort = () => reject(new Error("FileReader read aborted"));
+        reader.readAsArrayBuffer(blob);
+      });
+    }
+
+    async function readBlobRobust(blob) {
+      let arrayBufErr = null;
+      if (blob && typeof blob.arrayBuffer === "function") {
         try {
-          const buf = await file.arrayBuffer();
-          const owned = new Blob([buf], { type: safeMime });
-          return { blob: owned, cached: true, mime: safeMime };
+          const buf = await blob.arrayBuffer();
+          return { buffer: buf, method: "arrayBuffer" };
         } catch (err) {
-          console.warn("File snapshot skipped:", err);
+          arrayBufErr = err;
         }
       }
-      return { blob: file, cached: false, mime: safeMime };
+      try {
+        const buf = await readBlobViaFileReader(blob);
+        return { buffer: buf, method: "FileReader" };
+      } catch (frErr) {
+        const parts = [];
+        if (arrayBufErr) parts.push(`arrayBuffer: ${arrayBufErr.name || "Error"}: ${arrayBufErr.message || arrayBufErr}`);
+        parts.push(`FileReader: ${frErr.name || "Error"}: ${frErr.message || frErr}`);
+        const combined = new Error(parts.join(" | "));
+        combined.name = frErr.name || (arrayBufErr && arrayBufErr.name) || "ReadError";
+        throw combined;
+      }
+    }
+
+    async function readBlobSliceRobust(blob, start, end) {
+      const slice = blob.slice(start, end);
+      const res = await readBlobRobust(slice);
+      return new Uint8Array(res.buffer);
+    }
+
+    async function snapshotPickedFile(file, fallbackMime = "video/mp4") {
+      // Read bytes into an owned in-memory Blob immediately (with FileReader fallback for Android/MIUI content:// URIs)
+      const safeMime = (file && file.type && file.type.startsWith("video/")) ? file.type : guessMimeFromFilename(file?.name || fallbackMime);
+      if (!file) {
+        return { blob: null, cached: false, mime: safeMime, blobSize: 0, method: "none", readError: "No File object received from picker." };
+      }
+      if (file.size <= 0) {
+        return { blob: file, cached: false, mime: safeMime, blobSize: 0, method: "none", readError: "Picked file reported 0 bytes." };
+      }
+      if (file.size > MAX_CACHED_FILE_BYTES) {
+        return { blob: file, cached: false, mime: safeMime, blobSize: file.size, method: "stream-large-file", readError: "" };
+      }
+      try {
+        const { buffer, method } = await readBlobRobust(file);
+        if (!buffer || buffer.byteLength <= 0) {
+          throw new Error("Read succeeded but returned 0 bytes.");
+        }
+        const owned = new Blob([buffer], { type: safeMime });
+        if (owned.size !== file.size) {
+          return {
+            blob: owned,
+            cached: false,
+            mime: safeMime,
+            blobSize: owned.size,
+            method,
+            readError: `Incomplete read: got ${owned.size} of ${file.size} bytes via ${method}.`
+          };
+        }
+        return { blob: owned, cached: true, mime: safeMime, blobSize: owned.size, method, readError: "" };
+      } catch (err) {
+        const msg = `${err?.name || "ReadError"}: ${err?.message || err}`;
+        console.warn("File snapshot failed:", msg);
+        return { blob: file, cached: false, mime: safeMime, blobSize: file.size, method: "fallback-file-handle", readError: msg };
+      }
+    }
+
+    const videoDiagnostics = {
+      fileName: "—",
+      fileSize: 0,
+      mimeType: "—",
+      blobSize: 0,
+      blobCached: false,
+      readMethod: "—",
+      readError: "",
+      codecHint: "—",
+      sniffError: "",
+      sourceUrlType: "None",
+      metadataStatus: "Idle",
+      duration: 0,
+      resolution: "—",
+      playbackError: "",
+      backendStatus: "Local Mode (No URL configured)",
+      lastEvent: "Waiting for video",
+      finalSourceLabel: "None"
+    };
+
+    function getVideoSourceType(url) {
+      if (!url) return "None";
+      if (url.startsWith("blob:")) return "blob: URL";
+      if (/^https:\/\//i.test(url)) return "https:// (Remote)";
+      if (/^http:\/\//i.test(url)) return "http:// (Remote)";
+      if (url.startsWith("data:")) return "data: URL";
+      return "Other";
+    }
+
+    function getBackendStatusSummary() {
+      const base = getBackendBase();
+      if (!base) return { text: "Offline — No backend URL set in Settings", cls: "warn" };
+      if (typeof window !== "undefined" && window.location && window.location.protocol === "https:" && /^http:\/\//i.test(base)) {
+        return { text: "Blocked — Mixed content (http:// URL on https:// page)", cls: "err" };
+      }
+      if (backendServices) return { text: `Online (${base})`, cls: "ok" };
+      return { text: `Unavailable / Untested (${base})`, cls: "warn" };
+    }
+
+    function getBrowserCodecSupportSummary() {
+      if (typeof document === "undefined") return "";
+      const v = document.createElement("video");
+      if (!v || typeof v.canPlayType !== "function") return "";
+      const check = (t) => v.canPlayType(t) || "no";
+      return `Browser decode support — H.264: ${check('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')} • HEVC: ${check('video/mp4; codecs="hvc1.1.6.L93.B0"')} • VP9: ${check('video/webm; codecs="vp9"')}`;
+    }
+
+    function buildDiagRowHtml(label, value, cls = "") {
+      return `<div class="diag-row"><span class="diag-k">${esc(label)}</span><span class="diag-v ${cls}">${esc(value)}</span></div>`;
+    }
+
+    function updateDiagnosticsPanels() {
+      const be = getBackendStatusSummary();
+      videoDiagnostics.backendStatus = be.text;
+
+      const fileSizeText = videoDiagnostics.fileSize > 0 ? `${fmtBytes(videoDiagnostics.fileSize)} (${videoDiagnostics.fileSize.toLocaleString()} B)` : "—";
+      const blobSizeText = videoDiagnostics.blobSize > 0
+        ? `${fmtBytes(videoDiagnostics.blobSize)} (${videoDiagnostics.blobCached ? "in-memory" : "file handle"})`
+        : (videoDiagnostics.fileSize > 0 ? "0 B (read failed)" : "—");
+      const blobCls = videoDiagnostics.readError ? "err" : (videoDiagnostics.blobCached ? "ok" : (videoDiagnostics.blobSize > 0 ? "warn" : ""));
+      const metaCls = /loaded|canplay|ready/i.test(videoDiagnostics.metadataStatus) ? "ok" : (/error|failed/i.test(videoDiagnostics.metadataStatus) ? "err" : (/loading/i.test(videoDiagnostics.metadataStatus) ? "warn" : ""));
+      const playErrText = videoDiagnostics.playbackError || "None";
+      const playErrCls = videoDiagnostics.playbackError ? "err" : "ok";
+      const mimeDisplay = videoDiagnostics.mimeType + (videoDiagnostics.codecHint && videoDiagnostics.codecHint !== "—" ? ` • ${videoDiagnostics.codecHint}` : "");
+
+      const rowsHtml = [
+        buildDiagRowHtml("File Size", fileSizeText, videoDiagnostics.fileSize > 0 ? "" : "warn"),
+        buildDiagRowHtml("MIME Type / Codec", mimeDisplay, videoDiagnostics.sniffError ? "err" : ""),
+        buildDiagRowHtml("Blob Size", blobSizeText, blobCls),
+        buildDiagRowHtml("Video Source URL Type", videoDiagnostics.sourceUrlType, videoDiagnostics.sourceUrlType === "None" ? "warn" : "ok"),
+        buildDiagRowHtml("Metadata Status", `${videoDiagnostics.metadataStatus}${videoDiagnostics.resolution && videoDiagnostics.resolution !== "—" ? ` (${videoDiagnostics.resolution})` : ""}`, metaCls),
+        buildDiagRowHtml("Playback Error", playErrText, playErrCls),
+        buildDiagRowHtml("Backend Connection", be.text, be.cls)
+      ].join("");
+
+      const noteParts = [];
+      if (videoDiagnostics.readError) noteParts.push(`File read error: ${videoDiagnostics.readError}`);
+      if (videoDiagnostics.sniffError) noteParts.push(`Codec header read error: ${videoDiagnostics.sniffError}`);
+      if (videoDiagnostics.readMethod && videoDiagnostics.readMethod !== "—") noteParts.push(`Read method: ${videoDiagnostics.readMethod}`);
+      if (videoDiagnostics.lastEvent) noteParts.push(`Last event: ${videoDiagnostics.lastEvent}`);
+      const support = getBrowserCodecSupportSummary();
+      if (support) noteParts.push(support);
+      const noteText = noteParts.join(" | ");
+
+      ["uploadDiagGrid", "wsDiagGrid"].forEach(id => {
+        const el = $(id);
+        if (el) el.innerHTML = rowsHtml;
+      });
+      ["uploadDiagNote", "wsDiagNote"].forEach(id => {
+        const el = $(id);
+        if (el) el.textContent = noteText;
+      });
     }
 
     async function readMediaAsUint8Array(media) {
@@ -3641,6 +3899,7 @@
         el.className = "status-chip" + (ok ? " ok" : connected ? " cyan" : "");
         el.innerHTML = `<span class="dot"></span>${ok ? "Backend Online" : connected ? "API URL Saved" : "Local Mode"}`;
       });
+      if (typeof updateDiagnosticsPanels === "function") updateDiagnosticsPanels();
     }
 
     function populateLanguageSelect(el, selected) {
@@ -3661,14 +3920,20 @@
       return proj ? sessionMedia[proj.id] || null : null;
     }
 
-    function bindVideoSource(videoEl, media) {
+    function bindVideoSource(videoEl, media, handlers = null) {
       if (!videoEl) return;
       if (media && media.url) {
         videoEl.playsInline = true;
         videoEl.setAttribute("playsinline", "");
-        videoEl.preload = "metadata";
+        videoEl.preload = "auto";
+        if (handlers) {
+          videoEl.onloadedmetadata = handlers.onLoadedMetadata || null;
+          videoEl.onloadeddata = handlers.onLoadedData || null;
+          videoEl.oncanplay = handlers.onCanPlay || null;
+          videoEl.ondurationchange = handlers.onDurationChange || null;
+          videoEl.onerror = handlers.onError || null;
+        }
         if (videoEl.dataset.boundUrl !== media.url) {
-          videoEl.onerror = null;
           videoEl.src = media.url;
           videoEl.dataset.boundUrl = media.url;
           try { videoEl.load(); } catch (_) {}
@@ -3678,50 +3943,76 @@
         // Clear onerror BEFORE removing src to prevent Chrome MEDIA_ELEMENT_ERROR
         videoEl.onerror = null;
         videoEl.onloadedmetadata = null;
+        videoEl.onloadeddata = null;
+        videoEl.oncanplay = null;
+        videoEl.ondurationchange = null;
         if (videoEl.hasAttribute("src")) {
           videoEl.removeAttribute("src");
-          videoEl.load();
+          try { videoEl.load(); } catch (_) {}
         }
         videoEl.dataset.boundUrl = "";
         videoEl.classList.add("hidden");
       }
     }
 
+    function bytesToPrintableAscii(bytes) {
+      let out = "";
+      for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i];
+        out += (b >= 32 && b < 127) ? String.fromCharCode(b) : ".";
+      }
+      return out;
+    }
+
+    function detectCodecFromAscii(headAscii, tailAscii, headBytes, guessedMime, fileName) {
+      const ascii = headAscii + "\n" + tailAscii;
+      const isEbml = headBytes.length >= 4 && headBytes[0] === 0x1a && headBytes[1] === 0x45 && headBytes[2] === 0xdf && headBytes[3] === 0xa3;
+      const isFtyp = headAscii.includes("ftyp");
+      const isAvi = headAscii.startsWith("RIFF") && headAscii.slice(8, 12) === "AVI ";
+      if (ascii.includes("hvc1") || ascii.includes("hev1")) return { container: "MP4/MOV", codec: "HEVC (H.265)", mime: guessedMime, browserRisk: true, sniffError: "" };
+      if (ascii.includes("ac-3") || ascii.includes("ec-3")) return { container: isFtyp ? "MP4/MOV" : "Video", codec: "Dolby AC-3/E-AC-3", mime: guessedMime, browserRisk: true, sniffError: "" };
+      if (ascii.includes("av01")) return { container: isFtyp ? "MP4" : "WebM", codec: "AV1", mime: guessedMime, browserRisk: false, sniffError: "" };
+      if (ascii.includes("avc1") || ascii.includes("avc3")) return { container: "MP4/MOV", codec: "H.264 (AVC)", mime: guessedMime, browserRisk: false, sniffError: "" };
+      if (ascii.includes("vp09") || ascii.includes("V_VP9")) return { container: isEbml ? "WebM" : "MP4", codec: "VP9", mime: guessedMime, browserRisk: false, sniffError: "" };
+      if (ascii.includes("vp08") || ascii.includes("V_VP8")) return { container: "WebM", codec: "VP8", mime: guessedMime, browserRisk: false, sniffError: "" };
+      if (ascii.includes("mp4v")) return { container: "MP4/MOV", codec: "MPEG-4 Visual", mime: guessedMime, browserRisk: true, sniffError: "" };
+      if (isAvi) return { container: "AVI", codec: "AVI Container", mime: guessedMime, browserRisk: true, sniffError: "" };
+      if (isEbml && /\.mkv$/i.test(fileName || "")) return { container: "MKV", codec: "Matroska", mime: guessedMime, browserRisk: true, sniffError: "" };
+      if (isEbml) return { container: "WebM", codec: "VP8/VP9/AV1", mime: guessedMime, browserRisk: false, sniffError: "" };
+      if (isFtyp) return { container: "MP4/MOV", codec: "ISO Media", mime: guessedMime, browserRisk: false, sniffError: "" };
+      return { container: guessedMime || "Unknown", codec: "Auto-detect", mime: guessedMime, browserRisk: false, sniffError: "" };
+    }
+
     async function sniffVideoCodec(file) {
       const guessedMime = (file && file.type && file.type.startsWith("video/")) ? file.type : guessMimeFromFilename(file?.name || "video.mp4");
+      if (!file) return { container: guessedMime || "Unknown", codec: "No File", mime: guessedMime, browserRisk: false, sniffError: "Missing File object" };
+      const CHUNK = 256 * 1024;
       try {
-        const buf = await file.slice(0, 256 * 1024).arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        const ascii = Array.from(bytes.slice(0, Math.min(bytes.length, 16384))).map(b => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
-        const isEbml = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
-        const isFtyp = ascii.includes("ftyp");
-        const isAvi = ascii.startsWith("RIFF") && ascii.slice(8, 12) === "AVI ";
-        if (ascii.includes("hvc1") || ascii.includes("hev1")) return { container: "MP4/MOV", codec: "HEVC (H.265)", mime: guessedMime, browserRisk: true };
-        if (ascii.includes("ac-3") || ascii.includes("ec-3")) return { container: isFtyp ? "MP4/MOV" : "Video", codec: "Dolby AC-3/E-AC-3", mime: guessedMime, browserRisk: true };
-        if (ascii.includes("av01")) return { container: isFtyp ? "MP4" : "WebM", codec: "AV1", mime: guessedMime, browserRisk: false };
-        if (ascii.includes("avc1") || ascii.includes("avc3")) return { container: "MP4/MOV", codec: "H.264 (AVC)", mime: guessedMime, browserRisk: false };
-        if (ascii.includes("vp09") || ascii.includes("V_VP9")) return { container: isEbml ? "WebM" : "MP4", codec: "VP9", mime: guessedMime, browserRisk: false };
-        if (ascii.includes("vp08") || ascii.includes("V_VP8")) return { container: "WebM", codec: "VP8", mime: guessedMime, browserRisk: false };
-        if (ascii.includes("mp4v")) return { container: "MP4/MOV", codec: "MPEG-4 Visual", mime: guessedMime, browserRisk: true };
-        if (isAvi) return { container: "AVI", codec: "AVI Container", mime: guessedMime, browserRisk: true };
-        if (isEbml && /\.mkv$/i.test(file.name)) return { container: "MKV", codec: "Matroska", mime: guessedMime, browserRisk: true };
-        if (isEbml) return { container: "WebM", codec: "VP8/VP9/AV1", mime: guessedMime, browserRisk: false };
-        if (isFtyp) return { container: "MP4/MOV", codec: "ISO Media", mime: guessedMime, browserRisk: false };
-        return { container: guessedMime || "Unknown", codec: "Auto-detect", mime: guessedMime, browserRisk: false };
-      } catch (_) {
-        return { container: guessedMime || "Unknown", codec: "Unknown", mime: guessedMime, browserRisk: false };
+        const size = Math.max(0, file.size || 0);
+        const headEnd = Math.min(size, CHUNK);
+        const headBytes = await readBlobSliceRobust(file, 0, headEnd);
+        let tailBytes = new Uint8Array(0);
+        if (size > CHUNK) {
+          const tailStart = Math.max(headEnd, size - CHUNK);
+          tailBytes = await readBlobSliceRobust(file, tailStart, size);
+        }
+        return detectCodecFromAscii(bytesToPrintableAscii(headBytes), bytesToPrintableAscii(tailBytes), headBytes, guessedMime, file.name);
+      } catch (err) {
+        const errMsg = `${err?.name || "ReadError"}: ${err?.message || err}`;
+        return { container: guessedMime || "Unknown", codec: `Unreadable (${err?.name || "ReadError"})`, mime: guessedMime, browserRisk: true, sniffError: errMsg };
       }
     }
 
     function explainMediaError(err) {
       if (!err) return "Browser could not decode this file.";
       const map = {
-        1: "Playback aborted before finishing.",
-        2: "Network or file-read error while loading video.",
+        1: "MEDIA_ERR_ABORTED: Playback aborted before finishing.",
+        2: "MEDIA_ERR_NETWORK: Network or file-read error while loading video.",
         3: "MEDIA_ERR_DECODE: Video codec (often H.265/HEVC or AC-3 audio) is not supported by this browser.",
         4: "MEDIA_ERR_SRC_NOT_SUPPORTED: Container/codec format cannot be played directly by this browser."
       };
-      return map[err.code] || "Unsupported video format or codec.";
+      const base = map[err.code] || `MediaError code ${err.code || "?"}: Unsupported video format or codec.`;
+      return err.message ? `${base} (${err.message})` : base;
     }
 
     function captureVideoThumbnail(videoEl) {
@@ -3874,9 +4165,15 @@
         if (file) handlePickedVideoFile(file);
       });
 
-      input.addEventListener("change", () => {
-        if (input.files && input.files[0]) handlePickedVideoFile(input.files[0]);
-        input.value = "";
+      input.addEventListener("change", async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+          await handlePickedVideoFile(file);
+        } finally {
+          // Clear ONLY after async File/Blob reads finish so Android Chrome does not invalidate content:// handles mid-read
+          input.value = "";
+        }
       });
 
       $("replaceVideoBtn").addEventListener("click", () => input.click());
@@ -3931,9 +4228,41 @@
             thumbnailUrl: data.thumbnailUrl ? `${base}${data.thumbnailUrl}` : null,
             isRemote: true
           };
-          vid.onerror = null;
-          vid.src = playUrl;
-          vid.load();
+          videoDiagnostics.fileName = pendingUpload.name;
+          videoDiagnostics.fileSize = pendingUpload.size;
+          videoDiagnostics.mimeType = "video/mp4";
+          videoDiagnostics.blobSize = pendingUpload.size;
+          videoDiagnostics.blobCached = false;
+          videoDiagnostics.readMethod = "backend-transcode";
+          videoDiagnostics.readError = "";
+          videoDiagnostics.sniffError = "";
+          videoDiagnostics.codecHint = pendingUpload.codecHint;
+          videoDiagnostics.sourceUrlType = getVideoSourceType(playUrl);
+          videoDiagnostics.metadataStatus = "Loading converted H.264 MP4…";
+          videoDiagnostics.playbackError = "";
+          videoDiagnostics.lastEvent = "transcode-complete";
+          updateDiagnosticsPanels();
+          vid.dataset.boundUrl = "";
+          bindVideoSource(vid, pendingUpload, {
+            onLoadedMetadata: () => {
+              videoDiagnostics.metadataStatus = "Loaded (Converted H.264)";
+              videoDiagnostics.duration = vid.duration || pendingUpload.duration || 0;
+              videoDiagnostics.resolution = vid.videoWidth ? `${vid.videoWidth}×${vid.videoHeight}` : (pendingUpload.width ? `${pendingUpload.width}×${pendingUpload.height}` : "—");
+              videoDiagnostics.lastEvent = "loadedmetadata (converted)";
+              updateDiagnosticsPanels();
+            },
+            onCanPlay: () => {
+              videoDiagnostics.metadataStatus = "Ready (canplay)";
+              videoDiagnostics.lastEvent = "canplay (converted)";
+              updateDiagnosticsPanels();
+            },
+            onError: () => {
+              videoDiagnostics.metadataStatus = "Playback Error";
+              videoDiagnostics.playbackError = explainMediaError(vid.error);
+              videoDiagnostics.lastEvent = "error (converted)";
+              updateDiagnosticsPanels();
+            }
+          });
           $("uploadFileName").textContent = pendingUpload.name;
           $("metaSize").textContent = fmtBytes(pendingUpload.size);
           $("metaType").textContent = pendingUpload.codecHint;
@@ -4000,9 +4329,30 @@
       const vid = $("uploadVideoEl");
       vid.onerror = null;
       vid.onloadedmetadata = null;
+      vid.onloadeddata = null;
+      vid.oncanplay = null;
       vid.ondurationchange = null;
       vid.removeAttribute("src");
-      vid.load();
+      vid.dataset.boundUrl = "";
+      try { vid.load(); } catch (_) {}
+      Object.assign(videoDiagnostics, {
+        fileName: "—",
+        fileSize: 0,
+        mimeType: "—",
+        blobSize: 0,
+        blobCached: false,
+        readMethod: "—",
+        readError: "",
+        codecHint: "—",
+        sniffError: "",
+        sourceUrlType: "None",
+        metadataStatus: "Idle",
+        duration: 0,
+        resolution: "—",
+        playbackError: "",
+        lastEvent: "upload-cleared"
+      });
+      updateDiagnosticsPanels();
       $("uploadVideoPreviewCard").classList.add("hidden");
       $("uploadTranscodeBtn")?.classList.add("hidden");
       hideBox($("uploadTranscodeStatus"));
@@ -4017,14 +4367,45 @@
       hideBox($("uploadPlanWarning"));
       hideBox($("uploadTranscodeStatus"));
 
-      const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi)$/i.test(file.name);
+      const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi|3gp)$/i.test(file.name);
       if (!file.type.startsWith("video/") && !extOk) {
-        showBox($("uploadErrorBox"), `Unsupported file "${file.name}". Please choose an MP4, MOV, WebM, M4V, or MKV video file.`);
+        showBox($("uploadErrorBox"), `Unsupported file "${file.name}". Please choose an MP4, MOV, WebM, M4V, 3GP, or MKV video file.`);
         return;
       }
 
-      const codecInfo = await sniffVideoCodec(file);
-      const snap = await snapshotPickedFile(file, codecInfo.mime);
+      // Read file bytes FIRST (with FileReader fallback) before creating Blob URL
+      const snap = await snapshotPickedFile(file, file.type || "video/mp4");
+      // Sniff codec from the owned in-memory Blob if available (immune to Android content:// expiration)
+      const codecSource = snap.cached ? snap.blob : file;
+      const codecInfo = await sniffVideoCodec(codecSource);
+      if (!codecInfo.mime || codecInfo.mime === "application/octet-stream") codecInfo.mime = snap.mime;
+
+      Object.assign(videoDiagnostics, {
+        fileName: file.name,
+        fileSize: file.size || 0,
+        mimeType: snap.mime || file.type || "video/mp4",
+        blobSize: snap.blobSize || 0,
+        blobCached: Boolean(snap.cached),
+        readMethod: snap.method || "unknown",
+        readError: snap.readError || "",
+        codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
+        sniffError: codecInfo.sniffError || "",
+        sourceUrlType: "Pending",
+        metadataStatus: "Loading…",
+        duration: 0,
+        resolution: "—",
+        playbackError: "",
+        lastEvent: "file-picked"
+      });
+      updateDiagnosticsPanels();
+
+      if (snap.readError) {
+        showBox(
+          $("uploadErrorBox"),
+          `Warning: Browser had trouble reading the selected file (${snap.readError}). On Android Chrome/Redmi, try selecting the video directly from local storage (not cloud Drive) or retry.`
+        );
+      }
+
       if (codecInfo.browserRisk) {
         showBox(
           $("uploadCodecBox"),
@@ -4036,14 +4417,9 @@
       }
 
       if (pendingUpload && pendingUpload.url && pendingUpload.url.startsWith("blob:")) URL.revokeObjectURL(pendingUpload.url);
-      const url = URL.createObjectURL(snap.blob);
+      const sourceBlob = snap.blob || file;
+      const url = URL.createObjectURL(sourceBlob);
       const vid = $("uploadVideoEl");
-      vid.onerror = null;
-      vid.playsInline = true;
-      vid.setAttribute("playsinline", "");
-      vid.preload = "metadata";
-      vid.src = url;
-      vid.load();
 
       $("uploadFileName").textContent = file.name;
       $("metaSize").textContent = fmtBytes(file.size);
@@ -4071,46 +4447,71 @@
         thumbnailUrl: null
       };
 
-      const applyMeta = () => {
+      videoDiagnostics.sourceUrlType = getVideoSourceType(url);
+      updateDiagnosticsPanels();
+
+      const applyMeta = (eventName) => {
         if (!pendingUpload || pendingUpload.url !== url) return;
         const d = vid.duration;
         if (isFinite(d) && d > 0) {
           pendingUpload.duration = d;
+          videoDiagnostics.duration = d;
           $("metaDuration").textContent = fmtTime(d);
         }
         if (vid.videoWidth && vid.videoHeight) {
           pendingUpload.width = vid.videoWidth;
           pendingUpload.height = vid.videoHeight;
-          $("metaRes").textContent = `${vid.videoWidth}×${vid.videoHeight}`;
+          videoDiagnostics.resolution = `${vid.videoWidth}×${vid.videoHeight}`;
+          $("metaRes").textContent = videoDiagnostics.resolution;
         }
+        if (eventName) videoDiagnostics.lastEvent = eventName;
+        updateDiagnosticsPanels();
       };
 
-      vid.ondurationchange = applyMeta;
-      vid.onloadedmetadata = () => {
-        applyMeta();
-        if (!pendingUpload || pendingUpload.url !== url) return;
-        if (!pendingUpload.width) $("metaRes").textContent = "Audio/Unknown";
-        if (!isFinite(vid.duration) || vid.duration <= 0) $("metaDuration").textContent = "Variable";
-        if (pendingUpload.duration > MAX_FREE_DURATION_SEC) {
-          showBox(
-            $("uploadPlanWarning"),
-            `Video is ${fmtTime(pendingUpload.duration)} (over 5:00). Free Plan targets videos up to 5 minutes; Premium backend unlocks longer videos.`
-          );
+      // Attach ALL lifecycle listeners BEFORE assigning vid.src / calling vid.load()
+      vid.dataset.boundUrl = "";
+      bindVideoSource(vid, pendingUpload, {
+        onDurationChange: () => applyMeta("durationchange"),
+        onLoadedMetadata: () => {
+          videoDiagnostics.metadataStatus = "Loaded (loadedmetadata)";
+          applyMeta("loadedmetadata");
+          if (!pendingUpload || pendingUpload.url !== url) return;
+          if (!pendingUpload.width) $("metaRes").textContent = "Audio/Unknown";
+          if (!isFinite(vid.duration) || vid.duration <= 0) $("metaDuration").textContent = "Variable";
+          if (pendingUpload.duration > MAX_FREE_DURATION_SEC) {
+            showBox(
+              $("uploadPlanWarning"),
+              `Video is ${fmtTime(pendingUpload.duration)} (over 5:00). Free Plan targets videos up to 5 minutes; Premium backend unlocks longer videos.`
+            );
+          }
+          if (!snap.cached && !snap.readError) {
+            showBox($("uploadCodecBox"), `Large video (${fmtBytes(file.size)}) is streamed from disk; keep this tab open until export/ZIP finishes or upload to the FFmpeg backend for reliable exports.`);
+          }
+          toast(`Loaded ${file.name}${pendingUpload.duration > 0 ? ` (${fmtTime(pendingUpload.duration)})` : ""}`);
+        },
+        onLoadedData: () => {
+          videoDiagnostics.metadataStatus = "Loaded (loadeddata)";
+          applyMeta("loadeddata");
+        },
+        onCanPlay: () => {
+          videoDiagnostics.metadataStatus = "Ready (canplay)";
+          videoDiagnostics.playbackError = "";
+          applyMeta("canplay");
+        },
+        onError: () => {
+          if (!vid.hasAttribute("src") || !vid.getAttribute("src")) return;
+          const errMsg = explainMediaError(vid.error);
+          videoDiagnostics.metadataStatus = "Error";
+          videoDiagnostics.playbackError = errMsg;
+          videoDiagnostics.lastEvent = "error";
+          updateDiagnosticsPanels();
+          $("uploadTranscodeBtn")?.classList.remove("hidden");
+          const beNote = getBackendBase()
+            ? 'Click "Fix Codec (FFmpeg H.264)" below to convert it to playable H.264/AAC MP4.'
+            : 'No FFmpeg backend is connected in Settings yet, so automatic H.264 conversion is unavailable.';
+          showBox($("uploadErrorBox"), `${errMsg} ${beNote}`);
         }
-        if (!snap.cached) {
-          showBox($("uploadCodecBox"), `Large video (${fmtBytes(file.size)}) is streamed from disk; keep this tab open until export/ZIP finishes or upload to the FFmpeg backend for reliable exports.`);
-        }
-        toast(`Loaded ${file.name}${pendingUpload.duration > 0 ? ` (${fmtTime(pendingUpload.duration)})` : ""}`);
-      };
-
-      vid.onerror = () => {
-        if (!vid.hasAttribute("src") || !vid.getAttribute("src")) return;
-        $("uploadTranscodeBtn")?.classList.remove("hidden");
-        showBox(
-          $("uploadErrorBox"),
-          `${explainMediaError(vid.error)} Click "Fix Codec (FFmpeg H.264)" below with your backend connected to convert it to playable H.264/AAC MP4.`
-        );
-      };
+      });
     }
 
     // =========================================================
@@ -5952,11 +6353,21 @@
         const grid = $("backendServicesGrid");
         grid.innerHTML = "";
         if (!base || !/^https?:\/\//i.test(base)) {
+          box.className = "notice error";
           showBox(box, "Enter a valid http:// or https:// backend URL first.");
+          updateDiagnosticsPanels();
           return;
         }
         state.settings.backendUrl = base;
         saveState();
+        if (window.location.protocol === "https:" && /^http:\/\//i.test(base)) {
+          backendServices = null;
+          backendEncoders = null;
+          box.className = "notice error";
+          box.textContent = "Blocked by Chrome (Mixed Content): an https:// site (like GitHub Pages) cannot call an http:// backend. Deploy /backend/ with HTTPS and paste the https:// URL here.";
+          syncBackendBadge();
+          return;
+        }
         showBox(box, `Checking ${base}/health…`);
         try {
           const res = await fetch(`${base}/health`, { method: "GET" });
@@ -5996,7 +6407,7 @@
           backendServices = null;
           backendEncoders = null;
           box.className = "notice error";
-          box.textContent = "Could not connect to backend (CORS blocked or server offline). Frontend continues working locally.";
+          box.textContent = "Could not connect to backend (CORS blocked, HTTPS certificate invalid, or server offline). Frontend continues working locally.";
           syncBackendBadge();
         }
       });
@@ -6255,44 +6666,78 @@
 
       // Step 1: Upload / Replace & URL
       $("wsFileInput").addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
+        const inputEl = e.target;
+        const file = inputEl.files && inputEl.files[0];
         if (!file) return;
-        const proj = wsEnsureProject();
-        const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi)$/i.test(file.name);
-        if (!file.type.startsWith("video/") && !extOk) {
-          showBox($("wsStep1Notice"), `Unsupported file "${file.name}".`);
-          return;
+        try {
+          const proj = wsEnsureProject();
+          const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi|3gp)$/i.test(file.name);
+          if (!file.type.startsWith("video/") && !extOk) {
+            showBox($("wsStep1Notice"), `Unsupported file "${file.name}".`);
+            return;
+          }
+          const snap = await snapshotPickedFile(file, file.type || "video/mp4");
+          const codecInfo = await sniffVideoCodec(snap.cached ? snap.blob : file);
+          if (sessionMedia[proj.id] && sessionMedia[proj.id].url && sessionMedia[proj.id].url.startsWith("blob:")) URL.revokeObjectURL(sessionMedia[proj.id].url);
+          const url = URL.createObjectURL(snap.blob || file);
+          sessionMedia[proj.id] = { url, file, cachedBlob: snap.cached ? snap.blob : null, name: file.name, size: file.size, duration: 0, width: 0, height: 0, type: snap.mime || file.type || "video/mp4", codecHint: `${codecInfo.container} / ${codecInfo.codec}` };
+          proj.backendMediaId = null;
+          proj.videoMeta = { name: file.name, size: file.size, duration: 0, width: 0, height: 0, type: snap.mime || file.type || "video/mp4", codecHint: `${codecInfo.container} / ${codecInfo.codec}` };
+          Object.assign(videoDiagnostics, {
+            fileName: file.name,
+            fileSize: file.size || 0,
+            mimeType: snap.mime || file.type || "video/mp4",
+            blobSize: snap.blobSize || 0,
+            blobCached: Boolean(snap.cached),
+            readMethod: snap.method || "unknown",
+            readError: snap.readError || "",
+            codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
+            sniffError: codecInfo.sniffError || "",
+            sourceUrlType: getVideoSourceType(url),
+            metadataStatus: "Loading…",
+            duration: 0,
+            resolution: "—",
+            playbackError: "",
+            lastEvent: "ws-file-picked"
+          });
+          if (snap.readError) {
+            $("wsStep1Notice").className = "notice error";
+            showBox($("wsStep1Notice"), `Warning: Browser could not fully read the selected file (${snap.readError}). On Android Chrome/Redmi, try selecting a local gallery video.`);
+          } else {
+            hideBox($("wsStep1Notice"));
+          }
+          if (codecInfo.browserRisk) {
+            showBox($("wsCodecNotice"), `Detected ${codecInfo.container} / ${codecInfo.codec}. If playback fails, click "Fix Codec (FFmpeg H.264)" (requires backend) or convert to H.264/AAC MP4.`);
+            $("wsTranscodeBtn").classList.remove("hidden");
+          } else {
+            hideBox($("wsCodecNotice"));
+            $("wsTranscodeBtn").classList.toggle("hidden", !getBackendBase());
+          }
+          saveState();
+          renderWorkspaceView();
+          updateDiagnosticsPanels();
+        } finally {
+          // Clear ONLY after async File/Blob reads complete (prevents Redmi/MIUI content:// invalidation)
+          inputEl.value = "";
         }
-        const codecInfo = await sniffVideoCodec(file);
-        const snap = await snapshotPickedFile(file, codecInfo.mime);
-        if (sessionMedia[proj.id] && sessionMedia[proj.id].url && sessionMedia[proj.id].url.startsWith("blob:")) URL.revokeObjectURL(sessionMedia[proj.id].url);
-        const url = URL.createObjectURL(snap.blob);
-        sessionMedia[proj.id] = { url, file, cachedBlob: snap.cached ? snap.blob : null, name: file.name, size: file.size, duration: 0, width: 0, height: 0, type: snap.mime || file.type || "video/mp4", codecHint: `${codecInfo.container} / ${codecInfo.codec}` };
-        proj.backendMediaId = null;
-        proj.videoMeta = { name: file.name, size: file.size, duration: 0, width: 0, height: 0, type: snap.mime || file.type || "video/mp4", codecHint: `${codecInfo.container} / ${codecInfo.codec}` };
-        if (codecInfo.browserRisk) {
-          showBox($("wsCodecNotice"), `Detected ${codecInfo.container} / ${codecInfo.codec}. If playback fails, click "Fix Codec (FFmpeg H.264)" (requires backend) or convert to H.264/AAC MP4.`);
-          $("wsTranscodeBtn").classList.remove("hidden");
-        } else {
-          hideBox($("wsCodecNotice"));
-          $("wsTranscodeBtn").classList.toggle("hidden", !getBackendBase());
-        }
-        saveState();
-        renderWorkspaceView();
-        e.target.value = "";
       });
 
-      const applyWsOrigMeta = () => {
+      const applyWsOrigMeta = (eventName) => {
         const proj = getActiveProject();
         const media = getActiveSessionMedia();
         const v = $("wsOrigVideo");
         if (!proj || !media) return;
         const d = v.duration;
-        if (isFinite(d) && d > 0) media.duration = d;
+        if (isFinite(d) && d > 0) {
+          media.duration = d;
+          videoDiagnostics.duration = d;
+        }
         if (v.videoWidth && v.videoHeight) {
           media.width = v.videoWidth;
           media.height = v.videoHeight;
+          videoDiagnostics.resolution = `${v.videoWidth}×${v.videoHeight}`;
         }
+        if (eventName) videoDiagnostics.lastEvent = `ws:${eventName}`;
         proj.videoMeta = { ...(proj.videoMeta || {}), duration: media.duration, width: media.width, height: media.height };
         if (wsLastAutoMediaUrl !== media.url && media.duration > 0) {
           wsLastAutoMediaUrl = media.url;
@@ -6305,9 +6750,22 @@
         }
         saveState();
         wsRenderStep1();
+        updateDiagnosticsPanels();
       };
-      $("wsOrigVideo").addEventListener("loadedmetadata", applyWsOrigMeta);
-      $("wsOrigVideo").addEventListener("durationchange", applyWsOrigMeta);
+      $("wsOrigVideo").addEventListener("loadedmetadata", () => {
+        videoDiagnostics.metadataStatus = "Loaded (loadedmetadata)";
+        applyWsOrigMeta("loadedmetadata");
+      });
+      $("wsOrigVideo").addEventListener("loadeddata", () => {
+        videoDiagnostics.metadataStatus = "Loaded (loadeddata)";
+        applyWsOrigMeta("loadeddata");
+      });
+      $("wsOrigVideo").addEventListener("canplay", () => {
+        videoDiagnostics.metadataStatus = "Ready (canplay)";
+        videoDiagnostics.playbackError = "";
+        applyWsOrigMeta("canplay");
+      });
+      $("wsOrigVideo").addEventListener("durationchange", () => applyWsOrigMeta("durationchange"));
 
       $("wsOrigVideo").addEventListener("timeupdate", () => {
         const v = $("wsOrigVideo");
@@ -6321,7 +6779,15 @@
       $("wsOrigVideo").addEventListener("error", () => {
         const v = $("wsOrigVideo");
         if (!v.hasAttribute("src") || !v.getAttribute("src")) return;
-        showBox($("wsCodecNotice"), `${explainMediaError(v.error)} Click "Fix Codec (FFmpeg H.264)" with backend connected, or convert locally: ffmpeg -i input -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart fixed.mp4`);
+        const errMsg = explainMediaError(v.error);
+        videoDiagnostics.metadataStatus = "Error";
+        videoDiagnostics.playbackError = errMsg;
+        videoDiagnostics.lastEvent = "ws:error";
+        updateDiagnosticsPanels();
+        const beNote = getBackendBase()
+          ? 'Click "Fix Codec (FFmpeg H.264)" to convert automatically.'
+          : 'No FFmpeg backend is connected in Settings yet (cannot auto-convert in offline/GitHub Pages mode).';
+        showBox($("wsCodecNotice"), `${errMsg} ${beNote}`);
         $("wsTranscodeBtn").classList.remove("hidden");
       });
 
@@ -6386,7 +6852,22 @@
           proj.backendMediaId = data.mediaId;
           if (data.thumbnailUrl) proj.thumbnailUrl = `${base}${data.thumbnailUrl}`;
           proj.videoMeta = { name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", codecHint: data.codecHint || "h264 / aac" };
-          sessionMedia[proj.id] = { url: playUrl, file: null, cachedBlob: null, name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", codecHint: data.codecHint || "h264 / aac", isRemote: true };
+          sessionMedia[proj.id] = { url: playUrl, file: null, cachedBlob: null, name: data.originalName, size: data.size || 0, duration: data.duration || 0, width: data.width || 0, height: data.height || 0, type: "video/mp4", codecHint: data.codecHint || "h264 / aac", isRemote: true, isTranscoded: true };
+          Object.assign(videoDiagnostics, {
+            fileName: data.originalName || "transcoded.mp4",
+            fileSize: data.size || 0,
+            mimeType: "video/mp4",
+            blobSize: data.size || 0,
+            blobCached: false,
+            readMethod: "backend-transcode",
+            readError: "",
+            sniffError: "",
+            codecHint: data.codecHint || "h264 / aac",
+            sourceUrlType: getVideoSourceType(playUrl),
+            metadataStatus: "Loading converted H.264 MP4…",
+            playbackError: "",
+            lastEvent: "ws:transcode-complete"
+          });
           saveState();
           hideBox($("wsCodecNotice"));
           box.className = "notice success";
@@ -6396,6 +6877,7 @@
           const ov = $("wsOrigVideo");
           ov.dataset.boundUrl = "";
           bindVideoSource(ov, sessionMedia[proj.id]);
+          updateDiagnosticsPanels();
         } catch (err) {
           box.className = "notice error";
           showBox(box, `Transcode failed: ${err.message}`);
@@ -6530,10 +7012,10 @@
       const fv = $("wsFinalVideo");
       const fb = $("wsFinalBgBlur");
       $("wsPreviewPlayBtn").addEventListener("click", () => {
-        if (!getActiveSessionMedia()) { toast("Upload a video in Step 1 first.", "warn"); return; }
+        if (!fv.getAttribute("src")) { toast("Upload a video in Step 1 first.", "warn"); return; }
         if (fv.paused) {
           fv.play().catch(() => {});
-          if (fb.src) { fb.currentTime = fv.currentTime; fb.play().catch(() => {}); }
+          if (fb.getAttribute("src")) { fb.currentTime = fv.currentTime; fb.play().catch(() => {}); }
         } else { fv.pause(); fb.pause(); }
       });
       fv.addEventListener("play", () => { $("wsPreviewPlayBtn").textContent = "Pause"; });
@@ -6799,6 +7281,7 @@
         box.className = "notice success";
         showBox(box, `Rendered ${proj.serverExports.length} real ${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey} file(s)! Click below to download verified videos or ZIP.`);
         wsRenderServerExports(proj);
+        wsApplyFinalPreview();
         return { ok: true, count: proj.serverExports.length };
       } catch (err) {
         progressFn(false);
@@ -6933,7 +7416,15 @@
         $("wsPreviewClipSelect").value = clip.id;
         wsApplyFinalPreview();
         const fv = $("wsFinalVideo");
-        if (getActiveSessionMedia()) { fv.currentTime = clip.start; fv.play().catch(() => {}); }
+        if (fv.getAttribute("src")) {
+          const isProc = /^Processed Clip/i.test(videoDiagnostics.finalSourceLabel || "");
+          if (!isProc) {
+            try { fv.currentTime = clip.start; } catch (_) {}
+          } else {
+            try { fv.currentTime = 0; } catch (_) {}
+          }
+          fv.play().catch(() => {});
+        }
         $("ws-step-8").scrollIntoView({ behavior: "smooth" });
       }));
       host.querySelectorAll("[data-ws-del]").forEach(el => el.addEventListener("click", () => {
@@ -6993,25 +7484,90 @@
       $("wsFinalLangMix").textContent = `Audio: ${proj.sourceLang} → ${proj.targetLang} | Cap: ${proj.captionLang || proj.targetLang}`;
     }
 
+    function resolveWsFinalPreviewSource(proj, media, clip) {
+      const exportsList = proj?.serverExports || [];
+      const isPlayableExport = (exp) => {
+        if (!exp || !exp.fullUrl) return false;
+        const mime = String(exp.mimeType || "").toLowerCase();
+        if (mime === "image/gif" || /\.gif(\?|$)/i.test(exp.filename || exp.fullUrl)) return false;
+        return mime.startsWith("video/") || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(exp.filename || exp.fullUrl);
+      };
+      let processed = null;
+      if (clip) {
+        processed = exportsList.find(exp => exp.clipId === clip.id && isPlayableExport(exp)) || null;
+      }
+      if (!processed && wsSelectedClipId === "full" && exportsList.length === 1 && isPlayableExport(exportsList[0])) {
+        processed = exportsList[0];
+      }
+      if (processed) {
+        return {
+          media: { url: processed.fullUrl, width: media?.width || 0, height: media?.height || 0, type: processed.mimeType || "video/mp4" },
+          label: `Processed Clip (${processed.filename || "rendered"})`,
+          isProcessed: true
+        };
+      }
+      if (media && media.url) {
+        return {
+          media,
+          label: media.isTranscoded ? "Converted H.264 MP4" : (media.isRemote ? "Backend Video" : "Original Uploaded Video"),
+          isProcessed: Boolean(media.isTranscoded)
+        };
+      }
+      return { media: null, label: "None", isProcessed: false };
+    }
+
     function wsApplyFinalPreview() {
       const proj = getActiveProject();
       const media = getActiveSessionMedia();
       const clip = (proj?.clips || []).find(c => c.id === wsSelectedClipId);
+      const resolved = resolveWsFinalPreviewSource(proj, media, clip);
+      const activeMedia = resolved.media;
       const ar = clip?.aspectRatio || proj?.editor?.aspectRatio || "9:16";
       const lm = clip?.layoutMode || proj?.editor?.layoutMode || "fullscreen";
       const found = ASPECT_RATIOS.find(r => r.id === ar);
       const frame = $("wsFinalFrame");
       let css = "9 / 16", vert = true;
       if (ar === "custom") { css = `${proj?.editor?.customW || 4} / ${proj?.editor?.customH || 5}`; vert = (proj?.editor?.customH || 5) >= (proj?.editor?.customW || 4); }
-      else if (ar === "original" && media?.width && media?.height) { css = `${media.width} / ${media.height}`; vert = media.height >= media.width; }
+      else if (ar === "original" && activeMedia?.width && activeMedia?.height) { css = `${activeMedia.width} / ${activeMedia.height}`; vert = activeMedia.height >= activeMedia.width; }
       else if (found) { css = found.css; vert = found.vertical; }
       frame.style.aspectRatio = css;
       frame.classList.toggle("vertical-cap", vert);
-      bindVideoSource($("wsFinalVideo"), media);
-      bindVideoSource($("wsFinalBgBlur"), media);
-      $("wsFinalEmpty").classList.toggle("hidden", Boolean(media));
+
+      const fv = $("wsFinalVideo");
+      const sourcePill = $("wsFinalSourcePill");
+      if (sourcePill) {
+        sourcePill.textContent = `Source: ${resolved.label}`;
+        sourcePill.classList.toggle("ok", Boolean(activeMedia && resolved.isProcessed));
+      }
+      videoDiagnostics.finalSourceLabel = resolved.label;
+
+      bindVideoSource(fv, activeMedia, {
+        onLoadedMetadata: () => {
+          if (fv.duration > 0) $("wsFinalTime").textContent = `${fmtTime(fv.currentTime)} / ${fmtTime(fv.duration)}`;
+          if (!resolved.isProcessed && clip && clip.start > 0 && fv.currentTime < 0.05) {
+            try { fv.currentTime = clip.start; } catch (_) {}
+          }
+          if (videoDiagnostics.metadataStatus === "Idle" || /loading/i.test(videoDiagnostics.metadataStatus)) {
+            videoDiagnostics.metadataStatus = "Loaded (Final Preview)";
+          }
+          videoDiagnostics.lastEvent = "final:loadedmetadata";
+          updateDiagnosticsPanels();
+        },
+        onCanPlay: () => {
+          videoDiagnostics.lastEvent = "final:canplay";
+          updateDiagnosticsPanels();
+        },
+        onError: () => {
+          if (!fv.hasAttribute("src") || !fv.getAttribute("src")) return;
+          videoDiagnostics.playbackError = `Final Preview: ${explainMediaError(fv.error)}`;
+          videoDiagnostics.lastEvent = "final:error";
+          updateDiagnosticsPanels();
+        }
+      });
+      bindVideoSource($("wsFinalBgBlur"), lm === "blurred" ? activeMedia : null);
+      $("wsFinalEmpty").classList.toggle("hidden", Boolean(activeMedia));
       $("wsFinalVideo").classList.toggle("contain", lm === "blurred");
-      $("wsFinalBgBlur").classList.toggle("hidden", !(lm === "blurred" && media));
+      $("wsFinalBgBlur").classList.toggle("hidden", !(lm === "blurred" && activeMedia));
       $("wsFinalSplitOverlay").classList.toggle("hidden", lm !== "gaming-split" && lm !== "facecam-top");
       $("wsFinalReframeGuide").classList.toggle("hidden", lm !== "auto-reframe" && lm !== "face-track");
       $("wsFinalReframeGuide").textContent = lm === "face-track" ? "FACE TRACKING (BACKEND)" : "AUTO SUBJECT TRACKING (BACKEND)";
