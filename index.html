@@ -10,44 +10,49 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700;800&family=Montserrat:wght@600;800;900&family=Noto+Naskh+Arabic:wght@500;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Poppins:wght@500;700;800&family=Roboto:wght@500;700;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-void: #02050c;
-      --bg-navy: #050a18;
-      --bg-surface: #0b1226;
-      --bg-elevated: #111c38;
-      --bg-card: rgba(13, 22, 46, 0.88);
-      --border: #1e2f56;
-      --border-glow: rgba(0, 229, 255, 0.45);
-      --text: #f8fafc;
-      --text-soft: #cbd5e1;
-      --text-muted: #8ca0c2;
-      --cyan: #00e5ff;
-      --blue: #3b82f6;
-      --purple: #8b5cf6;
-      --purple-deep: #6d28d9;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --grad-brand: linear-gradient(135deg, #00e5ff 0%, #3b82f6 48%, #8b5cf6 100%);
-      --grad-card: linear-gradient(180deg, rgba(20, 32, 64, 0.92) 0%, rgba(9, 15, 32, 0.96) 100%);
-      --grad-premium: linear-gradient(135deg, rgba(109, 40, 217, 0.88) 0%, rgba(30, 58, 138, 0.9) 55%, rgba(14, 116, 144, 0.88) 100%);
+      --bg-void: #ffffff;
+      --bg-navy: #ffffff;
+      --bg-surface: #f9fafb;
+      --bg-elevated: #f3f4f6;
+      --bg-card: #ffffff;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --border-glow: #22c55e;
+      --text: #0f1419;
+      --text-soft: #374151;
+      --text-muted: #6b7280;
+      --cyan: #16a34a;
+      --parrot: #22c55e;
+      --parrot-bright: #4ade80;
+      --parrot-deep: #15803d;
+      --parrot-soft: #f0fdf4;
+      --blue: #111827;
+      --purple: #0f1419;
+      --purple-deep: #000000;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --grad-brand: linear-gradient(135deg, #22c55e 0%, #4ade80 55%, #16a34a 100%);
+      --grad-card: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+      --grad-premium: linear-gradient(135deg, #0f1419 0%, #16241b 55%, #15803d 100%);
       --radius-sm: 10px;
       --radius-md: 16px;
       --radius-lg: 22px;
       --sidebar-w: 256px;
       --bottomnav-h: 68px;
       --topbar-h: 64px;
-      --shadow-glow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(139, 92, 246, 0.14);
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --shadow-glow: 0 2px 10px rgba(15, 20, 25, 0.04), 0 1px 2px rgba(15, 20, 25, 0.05);
+      --shadow-lift: 0 10px 26px rgba(15, 20, 25, 0.08), 0 2px 6px rgba(34, 197, 94, 0.12);
+      --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     html, body {
       margin: 0;
       padding: 0;
-      background: radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.16), transparent 38%),
-                  radial-gradient(circle at 88% 12%, rgba(0, 229, 255, 0.12), transparent 36%),
-                  linear-gradient(180deg, var(--bg-navy) 0%, var(--bg-void) 100%);
+      background: #ffffff;
       color: var(--text);
       font-family: var(--font-sans);
       min-height: 100vh;
@@ -55,14 +60,13 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    body.glow-low {
-      background: linear-gradient(180deg, var(--bg-navy) 0%, var(--bg-void) 100%);
-    }
+    body.glow-low { background: #ffffff; }
 
-    a { color: var(--cyan); text-decoration: none; }
+    a { color: var(--parrot-deep); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
     button, input, select, textarea { font-family: inherit; color: inherit; }
     button { cursor: pointer; }
-    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .hidden { display: none !important; }
     .mono { font-family: var(--font-mono); }
 
@@ -71,6 +75,7 @@
       display: flex;
       min-height: 100vh;
       width: 100%;
+      background: #ffffff;
     }
 
     /* Sidebar (Desktop) */
@@ -78,7 +83,7 @@
       display: none;
       width: var(--sidebar-w);
       flex-shrink: 0;
-      background: rgba(4, 8, 20, 0.94);
+      background: #fafafa;
       border-right: 1px solid var(--border);
       padding: 18px 14px;
       flex-direction: column;
@@ -86,14 +91,15 @@
       inset: 0 auto 0 0;
       z-index: 40;
       overflow-y: auto;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 4px 6px 18px;
-      border-bottom: 1px solid rgba(30, 47, 86, 0.7);
+      gap: 10px;
+      padding: 4px 4px 16px;
+      border-bottom: 1px solid var(--border);
       margin-bottom: 14px;
     }
 
@@ -102,24 +108,49 @@
       height: 44px;
       flex-shrink: 0;
       border-radius: 12px;
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+      transition: transform 0.22s ease;
     }
+    .brand-logo:hover { transform: scale(1.04) rotate(-2deg); }
 
     .brand-title {
       font-weight: 800;
       font-size: 15px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
       line-height: 1.15;
+      color: var(--text);
     }
 
     .brand-tag {
       font-size: 11px;
-      font-weight: 600;
-      background: var(--grad-brand);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+      font-weight: 700;
+      color: var(--parrot-deep);
       margin-top: 2px;
+    }
+
+    .parrot-mascot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .parrot-hero-wrap {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 116px;
+      height: 116px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #f0fdf4 0%, #dcfce7 100%);
+      border: 1.5px solid #bbf7d0;
+      box-shadow: 0 12px 26px rgba(34, 197, 94, 0.18);
+      flex-shrink: 0;
+      animation: parrotFloat 4.2s ease-in-out infinite;
+    }
+    @media (min-width: 720px) { .parrot-hero-wrap { display: flex; } }
+    @keyframes parrotFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
     }
 
     .nav-group-label {
@@ -144,36 +175,38 @@
       font-weight: 600;
       border-radius: 12px;
       text-align: left;
-      transition: all 0.18s ease;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
       margin-bottom: 2px;
       min-height: 44px;
     }
 
     .nav-item:hover {
-      background: rgba(59, 130, 246, 0.12);
-      color: #fff;
+      background: #f0fdf4;
+      color: #0f1419;
+      transform: translateX(2px);
     }
 
     .nav-item.active {
-      background: linear-gradient(90deg, rgba(0, 229, 255, 0.18), rgba(139, 92, 246, 0.18));
-      border-color: rgba(0, 229, 255, 0.42);
-      color: #fff;
-      box-shadow: inset 0 0 12px rgba(0, 229, 255, 0.08);
+      background: var(--parrot);
+      border-color: var(--parrot);
+      color: #06130b;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
     }
 
     .nav-item svg {
       width: 18px;
       height: 18px;
       flex-shrink: 0;
-      opacity: 0.9;
+      opacity: 0.85;
     }
 
-    .nav-item.active svg { color: var(--cyan); }
+    .nav-item.active svg { color: #06130b; opacity: 1; }
 
     .sidebar-footer {
       margin-top: auto;
       padding-top: 14px;
-      border-top: 1px solid rgba(30, 47, 86, 0.7);
+      border-top: 1px solid var(--border);
     }
 
     .status-chip {
@@ -184,28 +217,28 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      background: rgba(245, 158, 11, 0.12);
-      color: #fcd34d;
+      border: 1px solid #fde68a;
+      background: #fffbeb;
+      color: #92400e;
       white-space: nowrap;
     }
 
     .status-chip.ok {
-      border-color: rgba(16, 185, 129, 0.45);
-      background: rgba(16, 185, 129, 0.14);
-      color: #6ee7b7;
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #166534;
     }
 
     .status-chip.cyan {
-      border-color: rgba(0, 229, 255, 0.45);
-      background: rgba(0, 229, 255, 0.12);
-      color: var(--cyan);
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+      color: #15803d;
     }
 
     .status-chip.purple {
-      border-color: rgba(139, 92, 246, 0.55);
-      background: rgba(139, 92, 246, 0.16);
-      color: #ddd6fe;
+      border-color: #d1d5db;
+      background: #111827;
+      color: #ffffff;
     }
 
     .dot {
@@ -223,6 +256,8 @@
       flex-direction: column;
       min-width: 0;
       padding-bottom: calc(var(--bottomnav-h) + 18px);
+      background: #ffffff;
+      transition: margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .topbar {
@@ -235,10 +270,10 @@
       justify-content: space-between;
       gap: 12px;
       padding: 0 16px;
-      background: rgba(5, 10, 24, 0.86);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(30, 47, 86, 0.75);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
 
     .topbar-left {
@@ -259,6 +294,7 @@
     .page-title-top {
       font-size: 16px;
       font-weight: 800;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -275,13 +311,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg-elevated);
+      background: #ffffff;
       color: var(--text);
+      transition: background 0.16s ease, border-color 0.16s ease;
     }
+    .menu-toggle:hover { background: var(--parrot-soft); border-color: var(--parrot); }
 
     .content {
       width: 100%;
@@ -296,7 +334,7 @@
       inset: auto 0 0 0;
       height: var(--bottomnav-h);
       z-index: 40;
-      background: rgba(5, 9, 20, 0.96);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
       display: grid;
@@ -314,38 +352,45 @@
       background: transparent;
       color: var(--text-muted);
       font-size: 10.5px;
-      font-weight: 600;
+      font-weight: 700;
       border-radius: 10px;
       padding: 4px 2px;
       min-height: 48px;
+      transition: color 0.16s ease, background 0.16s ease, transform 0.12s ease;
     }
-
+    .bnav-btn:active { transform: scale(0.95); }
     .bnav-btn svg { width: 20px; height: 20px; }
     .bnav-btn.active {
-      color: var(--cyan);
-      background: rgba(0, 229, 255, 0.1);
+      color: var(--parrot-deep);
+      background: var(--parrot-soft);
     }
 
-    /* Mobile Drawer */
+    /* Mobile Drawer (Smooth Slide) */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(15, 20, 25, 0.45);
+      backdrop-filter: blur(4px);
       z-index: 60;
       display: flex;
+      animation: fadeOverlay 0.2s ease;
     }
+    @keyframes fadeOverlay { from { opacity: 0; } to { opacity: 1; } }
 
     .drawer-panel {
       width: 280px;
       max-width: 84vw;
-      background: #060b19;
+      background: #ffffff;
       border-right: 1px solid var(--border);
       padding: 18px 14px;
       height: 100%;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
+      box-shadow: 12px 0 36px rgba(15, 20, 25, 0.14);
+      animation: slideDrawerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    @keyframes slideDrawerIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
     /* Desktop Breakpoint */
     @media (min-width: 900px) {
@@ -359,43 +404,46 @@
 
     /* Cards & Surfaces */
     .card {
-      background: var(--grad-card);
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 18px;
       box-shadow: var(--shadow-glow);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
+    .card:hover { box-shadow: 0 6px 20px rgba(15, 20, 25, 0.06); }
 
-    .card-glow {
-      border-color: var(--border-glow);
-    }
+    .card-glow { border-color: var(--parrot); }
 
     .card-black {
-      background: rgba(3, 6, 14, 0.92);
+      background: #f9fafb;
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 16px;
+      color: var(--text);
     }
 
     .hero-card {
       position: relative;
       overflow: hidden;
       border-radius: var(--radius-lg);
-      padding: 24px 20px;
-      background:
-        radial-gradient(circle at 86% 24%, rgba(0, 229, 255, 0.28), transparent 44%),
-        radial-gradient(circle at 18% 90%, rgba(139, 92, 246, 0.34), transparent 50%),
-        linear-gradient(135deg, #07112a 0%, #0b1332 52%, #131135 100%);
-      border: 1px solid rgba(0, 229, 255, 0.42);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 36px rgba(59, 130, 246, 0.16);
+      padding: 26px 22px;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 68%, #dcfce7 100%);
+      border: 1.5px solid #bbf7d0;
+      box-shadow: 0 12px 32px rgba(34, 197, 94, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
     }
 
     .hero-title {
-      margin: 8px 0 8px;
+      margin: 10px 0 8px;
       font-size: clamp(24px, 3.6vw, 34px);
       font-weight: 800;
       letter-spacing: -0.025em;
       line-height: 1.15;
+      color: #0a0a0a;
     }
 
     .hero-sub {
@@ -403,14 +451,11 @@
       color: var(--text-soft);
       font-size: 14.5px;
       max-width: 660px;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .gradient-text {
-      background: var(--grad-brand);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+      color: var(--parrot-deep);
     }
 
     /* Typography Helpers */
@@ -428,12 +473,14 @@
       font-size: clamp(20px, 2.5vw, 26px);
       font-weight: 800;
       letter-spacing: -0.02em;
+      color: var(--text);
     }
 
     h3.card-title {
       margin: 0 0 6px;
       font-size: 16px;
       font-weight: 700;
+      color: var(--text);
     }
 
     .muted { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
@@ -463,7 +510,7 @@
     .row-nowrap { display: flex; align-items: center; gap: 8px; }
     .grow { flex: 1; min-width: 0; }
 
-    /* Buttons */
+    /* Buttons (Parrot Green + Black) */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -472,55 +519,91 @@
       min-height: 44px;
       padding: 0 18px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      color: #fff;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
       font-size: 13.5px;
       font-weight: 700;
-      transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
       white-space: nowrap;
     }
 
-    .btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-1px); }
-    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:hover:not(:disabled) {
+      border-color: var(--parrot);
+      background: var(--parrot-soft);
+      transform: translateY(-1.5px);
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.16);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97) translateY(0); }
 
     .btn-primary {
-      background: var(--grad-brand);
-      color: #03060e;
-      border: none;
-      box-shadow: 0 6px 20px rgba(0, 229, 255, 0.22);
+      background: var(--parrot);
+      color: #06130b;
+      border-color: var(--parrot);
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(22, 163, 74, 0.32);
     }
 
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-secondary {
+      background: #0f1419;
+      color: #ffffff;
+      border-color: #0f1419;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #27272a;
+      border-color: #27272a;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 20, 25, 0.2);
+    }
 
     .btn-purple {
-      background: linear-gradient(135deg, #8b5cf6, #6366f1);
-      color: #fff;
-      border: none;
+      background: #0f1419;
+      color: #ffffff;
+      border-color: #0f1419;
+    }
+    .btn-purple:hover:not(:disabled) {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
     }
 
     .btn-outline-cyan {
-      background: rgba(0, 229, 255, 0.08);
-      border-color: rgba(0, 229, 255, 0.55);
-      color: var(--cyan);
+      background: var(--parrot-soft);
+      border-color: var(--parrot);
+      color: var(--parrot-deep);
+    }
+    .btn-outline-cyan:hover:not(:disabled) {
+      background: var(--parrot);
+      color: #06130b;
     }
 
     .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
     }
 
     .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12.5px; border-radius: 10px; }
-    .btn-icon { width: 40px; min-height: 40px; padding: 0; border-radius: 10px; }
+    .btn-icon { width: 44px; min-height: 44px; padding: 0; border-radius: 10px; }
     .btn-block { width: 100%; }
 
     /* Form Controls */
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field label {
       font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-soft);
+      font-weight: 700;
+      color: var(--text);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -529,29 +612,29 @@
 
     .input, .select, .textarea {
       width: 100%;
-      background: #060d20;
-      border: 1px solid var(--border);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
       border-radius: 11px;
       padding: 10px 12px;
       font-size: 14px;
       color: var(--text);
       outline: none;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
+      border-color: var(--parrot);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
     }
 
     .textarea { resize: vertical; min-height: 88px; line-height: 1.5; }
-    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    input[type="range"] { width: 100%; accent-color: var(--parrot-deep); cursor: pointer; }
     input[type="color"] {
       width: 44px;
       height: 38px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      background: #060d20;
+      background: #ffffff;
       padding: 2px;
       cursor: pointer;
     }
@@ -559,18 +642,18 @@
     input[type="checkbox"] {
       width: 18px;
       height: 18px;
-      accent-color: var(--cyan);
+      accent-color: var(--parrot-deep);
       cursor: pointer;
     }
 
     /* Chips */
     .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
-      min-height: 38px;
+      min-height: 40px;
       padding: 0 13px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #081026;
+      background: #f9fafb;
       color: var(--text-soft);
       font-size: 12.5px;
       font-weight: 700;
@@ -578,18 +661,19 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: all 0.16s ease;
     }
-
+    .chip:hover { border-color: var(--parrot); background: var(--parrot-soft); color: #0f1419; }
     .chip.active {
-      background: rgba(0, 229, 255, 0.16);
-      border-color: var(--cyan);
-      color: var(--cyan);
+      background: var(--parrot);
+      border-color: var(--parrot);
+      color: #06130b;
+      box-shadow: 0 3px 10px rgba(34, 197, 94, 0.22);
     }
-
     .chip.purple.active {
-      background: rgba(139, 92, 246, 0.22);
-      border-color: var(--purple);
-      color: #e9d5ff;
+      background: #0f1419;
+      border-color: #0f1419;
+      color: #ffffff;
     }
 
     /* Alerts & Notices */
@@ -600,33 +684,33 @@
       padding: 12px 14px;
       border-radius: 12px;
       font-size: 13px;
-      line-height: 1.45;
-      border: 1px solid rgba(59, 130, 246, 0.4);
-      background: rgba(59, 130, 246, 0.1);
-      color: #dbeafe;
+      line-height: 1.48;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
     }
 
     .notice.warn {
-      border-color: rgba(245, 158, 11, 0.45);
-      background: rgba(245, 158, 11, 0.1);
-      color: #fef3c7;
+      border-color: #fcd34d;
+      background: #fffbeb;
+      color: #78350f;
     }
 
     .notice.error {
-      border-color: rgba(239, 68, 68, 0.5);
-      background: rgba(239, 68, 68, 0.12);
-      color: #fee2e2;
+      border-color: #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
     }
 
     .notice.success {
-      border-color: rgba(16, 185, 129, 0.48);
-      background: rgba(16, 185, 129, 0.12);
-      color: #d1fae5;
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #14532d;
     }
 
     /* Metric & Quick Tool Cards */
     .metric-card {
-      padding: 14px;
+      padding: 16px;
       text-align: left;
     }
     .metric-val {
@@ -634,38 +718,43 @@
       font-weight: 800;
       font-family: var(--font-mono);
       line-height: 1.1;
+      color: #0f1419;
     }
-    .metric-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .metric-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
 
     .tool-tile {
       text-align: left;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      transition: border-color 0.16s ease, transform 0.15s ease;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .tool-tile:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .tool-tile:hover {
+      border-color: var(--parrot);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lift);
+    }
 
     .tool-icon {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(0, 229, 255, 0.35);
-      background: rgba(0, 229, 255, 0.12);
-      color: var(--cyan);
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      color: var(--parrot-deep);
     }
-    .tool-icon.purple { border-color: rgba(139, 92, 246, 0.45); background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
-    .tool-icon.blue { border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
-    .tool-icon.green { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+    .tool-icon.purple { border-color: #1f2937; background: #0f1419; color: #4ade80; }
+    .tool-icon.blue { border-color: #d1d5db; background: #f3f4f6; color: #111827; }
+    .tool-icon.green { border-color: #86efac; background: #dcfce7; color: #15803d; }
 
     /* Dropzone */
     .dropzone {
-      border: 2px dashed rgba(0, 229, 255, 0.45);
+      border: 2px dashed var(--parrot);
       border-radius: var(--radius-md);
-      background: rgba(6, 13, 32, 0.8);
+      background: #f0fdf4;
       padding: 28px 18px;
       text-align: center;
       display: flex;
@@ -673,17 +762,19 @@
       align-items: center;
       gap: 10px;
       cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease;
+      color: var(--text);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
     }
     .dropzone:hover, .dropzone.drag {
-      background: rgba(0, 229, 255, 0.08);
-      border-color: var(--cyan);
+      background: #dcfce7;
+      border-color: var(--parrot-deep);
+      transform: scale(1.01);
     }
 
     /* Live Video Stage & Aspect Ratio Container */
     .stage-wrap {
-      background: #02040a;
-      border: 1px solid var(--border);
+      background: #0a0a0a;
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       padding: 14px;
       display: flex;
@@ -692,6 +783,7 @@
       justify-content: center;
       min-height: 290px;
       gap: 10px;
+      color: #ffffff;
     }
 
     .aspect-frame {
@@ -701,13 +793,13 @@
       max-height: 430px;
       overflow: hidden;
       border-radius: 14px;
-      background: #070d1f;
-      border: 1.5px solid rgba(0, 229, 255, 0.5);
-      box-shadow: 0 0 28px rgba(0, 229, 255, 0.12);
+      background: #111827;
+      border: 2px solid var(--parrot);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: aspect-ratio 0.25s ease;
+      transition: aspect-ratio 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease, opacity 0.25s ease;
     }
 
     .aspect-frame.vertical-cap { max-width: 280px; }
@@ -728,6 +820,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      transition: opacity 0.25s ease;
     }
 
     .aspect-video-main.contain { object-fit: contain; }
@@ -737,7 +830,7 @@
       z-index: 2;
       padding: 20px;
       text-align: center;
-      color: var(--text-muted);
+      color: #d1d5db;
       font-size: 13px;
       display: flex;
       flex-direction: column;
@@ -756,14 +849,14 @@
 
     .split-half {
       flex: 1;
-      border: 1px dashed rgba(0, 229, 255, 0.65);
-      background: rgba(0, 229, 255, 0.06);
+      border: 1px dashed rgba(74, 222, 128, 0.8);
+      background: rgba(34, 197, 94, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
       font-weight: 700;
-      color: var(--cyan);
+      color: #4ade80;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
@@ -772,7 +865,7 @@
       position: absolute;
       inset: 14% 18%;
       z-index: 3;
-      border: 2px dashed rgba(139, 92, 246, 0.85);
+      border: 2px dashed #4ade80;
       border-radius: 10px;
       pointer-events: none;
       display: flex;
@@ -781,7 +874,7 @@
       padding-top: 6px;
       font-size: 10px;
       font-weight: 800;
-      color: #e9d5ff;
+      color: #dcfce7;
       letter-spacing: 0.05em;
     }
 
@@ -790,9 +883,9 @@
       top: 8px;
       left: 8px;
       z-index: 5;
-      background: rgba(2, 5, 12, 0.78);
-      border: 1px solid rgba(0, 229, 255, 0.45);
-      color: var(--cyan);
+      background: rgba(15, 20, 25, 0.82);
+      border: 1px solid #4ade80;
+      color: #4ade80;
       font-family: var(--font-mono);
       font-size: 10.5px;
       padding: 3px 8px;
@@ -826,20 +919,20 @@
       line-height: 1.65;
     }
     .caption-word-active {
-      background: linear-gradient(135deg, #00e5ff, #3b82f6);
-      color: #02050c;
+      background: #22c55e;
+      color: #06130b;
       padding: 0 4px;
       border-radius: 4px;
     }
 
     .caption-keyword {
-      color: #00e5ff;
+      color: #4ade80;
       text-decoration: underline;
       text-decoration-thickness: 2px;
     }
 
     .caption-karaoke {
-      background: linear-gradient(90deg, #00e5ff 0%, #facc15 55%, #ffffff 55%);
+      background: linear-gradient(90deg, #4ade80 0%, #facc15 55%, #ffffff 55%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -855,12 +948,12 @@
     .cap-anim-slide { animation: capSlide 0.38s ease; }
     .cap-anim-bounce { animation: capBounce 1.1s ease-in-out infinite; }
 
-    /* Progress bar */
+    /* Animated Progress Bar */
     .progress-track {
       width: 100%;
-      height: 8px;
+      height: 10px;
       border-radius: 999px;
-      background: #0a1430;
+      background: #f3f4f6;
       overflow: hidden;
       border: 1px solid var(--border);
     }
@@ -868,29 +961,38 @@
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: var(--grad-brand);
-      transition: width 0.18s ease;
+      background: linear-gradient(90deg, #16a34a 0%, #22c55e 50%, #4ade80 100%);
+      background-size: 200% 100%;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: progressSheen 1.8s linear infinite;
+    }
+    @keyframes progressSheen {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
     }
 
     /* List items */
     .item-card {
-      background: rgba(6, 12, 28, 0.88);
+      background: #f9fafb;
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 13px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
     }
-    .item-card.selected { border-color: var(--cyan); background: rgba(0, 229, 255, 0.06); }
+    .item-card:hover { border-color: var(--border-strong); }
+    .item-card.selected { border-color: var(--parrot); background: var(--parrot-soft); }
 
     /* Plans */
     .plan-premium {
       background: var(--grad-premium);
-      border: 1.5px solid rgba(0, 229, 255, 0.65);
+      border: 1.5px solid #22c55e;
       border-radius: var(--radius-lg);
       padding: 20px;
-      box-shadow: 0 12px 36px rgba(109, 40, 217, 0.25);
+      color: #ffffff;
+      box-shadow: 0 14px 32px rgba(21, 128, 61, 0.18);
     }
 
     .check-list {
@@ -902,12 +1004,7 @@
       gap: 9px;
       font-size: 13.5px;
     }
-
-    .check-list li {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .check-list li { display: flex; align-items: center; gap: 8px; }
 
     /* Toast */
     .toast-host {
@@ -920,58 +1017,62 @@
       gap: 8px;
       max-width: min(360px, calc(100vw - 32px));
     }
-    @media (min-width: 900px) {
-      .toast-host { bottom: 20px; right: 24px; }
-    }
+    @media (min-width: 900px) { .toast-host { bottom: 20px; right: 24px; } }
 
     .toast {
       padding: 12px 15px;
       border-radius: 12px;
-      background: #0d1733;
-      border: 1px solid var(--cyan);
-      color: #fff;
+      background: #0f1419;
+      border: 1px solid #22c55e;
+      color: #ffffff;
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 30px rgba(15, 20, 25, 0.28);
       display: flex;
       align-items: center;
       gap: 10px;
+      animation: toastSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .toast.error { border-color: var(--red); background: #260d14; }
-    .toast.warn { border-color: var(--amber); background: #231806; }
+    @keyframes toastSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .toast.error { border-color: #ef4444; background: #7f1d1d; }
+    .toast.warn { border-color: #f59e0b; background: #78350f; }
 
     /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 5, 12, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(15, 20, 25, 0.5);
+      backdrop-filter: blur(5px);
       z-index: 80;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      animation: fadeOverlay 0.18s ease;
     }
 
     .modal {
       width: 100%;
       max-width: 480px;
-      background: #0b132b;
-      border: 1px solid rgba(0, 229, 255, 0.45);
+      background: #ffffff;
+      border: 1px solid var(--border);
       border-radius: 20px;
       padding: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(15, 20, 25, 0.22);
       max-height: 90vh;
       overflow-y: auto;
+      animation: modalPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.95) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 
     pre.code-box {
       margin: 0;
       padding: 12px;
       border-radius: 11px;
-      background: #02050c;
-      border: 1px solid var(--border);
-      color: #a5f3fc;
+      background: #0f1419;
+      border: 1px solid #1f2937;
+      color: #86efac;
       font-family: var(--font-mono);
       font-size: 11.5px;
       overflow-x: auto;
@@ -980,49 +1081,47 @@
       word-break: break-word;
     }
 
-    .divider {
-      height: 1px;
-      background: rgba(30, 47, 86, 0.75);
-      margin: 4px 0;
-    }
+    .divider { height: 1px; background: var(--border); margin: 4px 0; }
 
     .spinner {
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      border: 2.5px solid rgba(255,255,255,0.25);
-      border-top-color: var(--cyan);
+      border: 2.5px solid #dcfce7;
+      border-top-color: var(--parrot-deep);
       animation: spin 0.7s linear infinite;
       display: inline-block;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .badge-table {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .badge-table { display: flex; flex-wrap: wrap; gap: 6px; }
     .kv-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       padding: 4px 9px;
       border-radius: 8px;
-      background: rgba(5, 10, 24, 0.9);
+      background: #f3f4f6;
       border: 1px solid var(--border);
       font-size: 11.5px;
       font-family: var(--font-mono);
       color: var(--text-soft);
     }
-    .kv-pill b { color: var(--cyan); font-weight: 700; }
+    .kv-pill b { color: var(--parrot-deep); font-weight: 700; }
 
+    /* Views & Gentle Scroll-Reveal Animations */
     .view { display: none; }
-    .view.active { display: block; animation: fadeInView 0.2s ease; }
-    @keyframes fadeInView { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .view.active { display: block; animation: fadeInView 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fadeInView { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in-view { opacity: 1; transform: translateY(0); }
 
     /* Collapsible Desktop Sidebar */
-    .sidebar { transition: width 0.2s ease, padding 0.2s ease; }
-    .main-area { transition: margin-left 0.2s ease; }
     .sidebar-collapse-btn {
       display: none;
       margin-left: auto;
@@ -1030,13 +1129,15 @@
       height: 30px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--bg-elevated);
+      background: #ffffff;
       color: var(--text-soft);
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
     }
-    .sidebar-collapse-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .sidebar-collapse-btn:hover { border-color: var(--parrot); color: var(--parrot-deep); background: var(--parrot-soft); }
+    .sidebar-collapse-btn svg { transition: transform 0.24s ease; }
     @media (min-width: 900px) {
       .sidebar-collapse-btn { display: inline-flex; }
       body.sidebar-collapsed .sidebar { width: 76px; padding: 16px 10px; }
@@ -1063,10 +1164,10 @@
       overflow-x: auto;
       padding: 10px 4px;
       margin: -6px -4px 4px;
-      background: rgba(5, 10, 24, 0.9);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(30, 47, 86, 0.7);
+      border-bottom: 1px solid var(--border);
       scrollbar-width: thin;
     }
     .ws-step-pill {
@@ -1076,30 +1177,32 @@
       padding: 7px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #081026;
+      background: #f9fafb;
       color: var(--text-soft);
       font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
       flex-shrink: 0;
       min-height: 36px;
+      transition: all 0.16s ease;
     }
-    .ws-step-pill:hover { border-color: var(--cyan); color: #fff; }
-    .ws-step-pill.active { background: rgba(0, 229, 255, 0.16); border-color: var(--cyan); color: var(--cyan); }
-    .ws-step-pill.done { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .ws-step-pill:hover { border-color: var(--parrot); background: var(--parrot-soft); color: #0f1419; }
+    .ws-step-pill.active { background: var(--parrot); border-color: var(--parrot); color: #06130b; }
+    .ws-step-pill.done { border-color: #86efac; background: #f0fdf4; color: #166534; }
     .ws-step-dot {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: rgba(59, 130, 246, 0.22);
-      color: var(--cyan);
+      background: #e5e7eb;
+      color: #111827;
       font-size: 10.5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-family: var(--font-mono);
     }
-    .ws-step-pill.done .ws-step-dot { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+    .ws-step-pill.active .ws-step-dot { background: #0f1419; color: #4ade80; }
+    .ws-step-pill.done .ws-step-dot { background: #bbf7d0; color: #14532d; }
     .ws-section { scroll-margin-top: calc(var(--topbar-h) + 64px); }
     .ws-sec-head {
       display: flex;
@@ -1108,7 +1211,7 @@
       justify-content: space-between;
       gap: 10px;
       padding-bottom: 10px;
-      border-bottom: 1px solid rgba(30, 47, 86, 0.65);
+      border-bottom: 1px solid var(--border);
     }
     .ws-sec-title {
       display: flex;
@@ -1116,14 +1219,15 @@
       gap: 10px;
       font-size: 17px;
       font-weight: 800;
+      color: var(--text);
       margin: 0;
     }
     .ws-sec-num {
       width: 28px;
       height: 28px;
       border-radius: 9px;
-      background: var(--grad-brand);
-      color: #02050c;
+      background: #0f1419;
+      color: #4ade80;
       font-family: var(--font-mono);
       font-size: 13px;
       font-weight: 800;
@@ -1144,15 +1248,15 @@
       padding: 9px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #071024;
+      background: #ffffff;
       color: var(--text);
       display: flex;
       flex-direction: column;
       gap: 2px;
-      transition: border-color 0.14s ease, background 0.14s ease;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
     }
-    .font-card:hover { border-color: var(--cyan); }
-    .font-card.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.12); }
+    .font-card:hover { border-color: var(--parrot); transform: translateY(-1px); }
+    .font-card.active { border-color: var(--parrot); background: var(--parrot-soft); box-shadow: 0 2px 8px rgba(34, 197, 94, 0.15); }
     .font-card-sample { font-size: 15px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .font-card-meta { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-sans); }
 
@@ -1166,7 +1270,7 @@
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #000;
+      background: #0f1419;
       flex-shrink: 0;
     }
     .check-chip {
@@ -1176,12 +1280,25 @@
       padding: 6px 10px;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: #081026;
+      background: #f9fafb;
       font-size: 12px;
       color: var(--text-soft);
       cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
     }
+    .check-chip:hover { border-color: var(--parrot); background: var(--parrot-soft); }
     .check-chip input { width: 15px; height: 15px; }
+
+    /* Respect reduced-motion & keep mobile super smooth */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1 !important; transform: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -1192,15 +1309,15 @@
         <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SK Clip AI Studio Logo">
           <defs>
             <linearGradient id="skGrad1" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#00e5ff"/>
-              <stop offset="50%" stop-color="#3b82f6"/>
-              <stop offset="100%" stop-color="#8b5cf6"/>
+              <stop offset="0%" stop-color="#4ade80"/>
+              <stop offset="55%" stop-color="#22c55e"/>
+              <stop offset="100%" stop-color="#16a34a"/>
             </linearGradient>
           </defs>
-          <rect width="64" height="64" rx="16" fill="#050a18"/>
-          <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="url(#skGrad1)" stroke-width="2.5"/>
-          <text x="9" y="42" font-family="system-ui, -apple-system, Arial, sans-serif" font-weight="900" font-size="25" fill="url(#skGrad1)">SK</text>
-          <path d="M46 21L57 32L46 43V21Z" fill="#00e5ff"/>
+          <rect width="64" height="64" rx="16" fill="#0f1419"/>
+          <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="14.25" stroke="url(#skGrad1)" stroke-width="2.5"/>
+          <text x="8.5" y="42" font-family="system-ui, -apple-system, Arial, sans-serif" font-weight="900" font-size="25" fill="#ffffff">SK</text>
+          <path d="M46 21L57 32L46 43V21Z" fill="#22c55e"/>
         </svg>
         <div class="brand-text">
           <div class="brand-title">SK Clip AI Studio</div>
@@ -1225,10 +1342,10 @@
         <div class="row-between" style="margin-bottom:12px;">
           <div class="brand" style="border:none;margin:0;padding:0;">
             <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:36px;height:36px;">
-              <rect width="64" height="64" rx="16" fill="#050a18"/>
-              <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#00e5ff" stroke-width="2.5"/>
-              <text x="9" y="42" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="25" fill="#00e5ff">SK</text>
-              <path d="M46 21L57 32L46 43V21Z" fill="#8b5cf6"/>
+              <rect width="64" height="64" rx="16" fill="#0f1419"/>
+              <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="14.25" stroke="#22c55e" stroke-width="2.5"/>
+              <text x="8.5" y="42" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="25" fill="#ffffff">SK</text>
+              <path d="M46 21L57 32L46 43V21Z" fill="#22c55e"/>
             </svg>
             <div>
               <div class="brand-title">SK Clip AI Studio</div>
@@ -1253,10 +1370,10 @@
           </button>
           <div class="topbar-brand-mobile">
             <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect width="64" height="64" rx="16" fill="#050a18"/>
-              <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#00e5ff" stroke-width="3"/>
-              <text x="9" y="42" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="25" fill="#00e5ff">SK</text>
-              <path d="M46 21L57 32L46 43V21Z" fill="#8b5cf6"/>
+              <rect width="64" height="64" rx="16" fill="#0f1419"/>
+              <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="14.25" stroke="#22c55e" stroke-width="3"/>
+              <text x="8.5" y="42" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="25" fill="#ffffff">SK</text>
+              <path d="M46 21L57 32L46 43V21Z" fill="#22c55e"/>
             </svg>
           </div>
           <div class="page-title-top" id="topbarTitle">Dashboard</div>
@@ -1273,23 +1390,68 @@
         <section class="view active" id="view-dashboard">
           <div class="stack">
             <div class="hero-card">
-              <div class="row">
-                <span class="status-chip cyan"><span class="dot"></span>SK Clip AI Studio</span>
-                <span class="status-chip"><span class="dot"></span>Frontend Mode — No Backend Connected</span>
+              <div class="grow">
+                <div class="row">
+                  <span class="status-chip cyan"><span class="dot"></span>SK Clip AI Studio</span>
+                  <span class="status-chip"><span class="dot"></span>Frontend Mode — No Backend Connected</span>
+                </div>
+                <h1 class="hero-title">Create. Clip. Translate. Share.<br/><span class="gradient-text">Built for High-Impact Creators.</span></h1>
+                <p class="hero-sub">Upload videos directly in your browser, preview aspect ratios &amp; layouts, style animated Urdu/English captions, cut manual clips, download real MP4/WebM/GIF/Original videos &amp; ZIP bundles, and connect your FastAPI backend for AI dubbing and 4K transcoding.</p>
+                <div class="row">
+                  <button class="btn btn-primary" data-nav="new-project">Upload Video / New Project</button>
+                  <button class="btn btn-secondary" data-nav="clipper">Open AI Viral Clipper</button>
+                  <button class="btn" data-nav="editor">Manual Video Editor</button>
+                </div>
               </div>
-              <h1 class="hero-title">Create. Clip. Translate. Share.<br/><span class="gradient-text">Built for High-Impact Creators.</span></h1>
-              <p class="hero-sub">Upload videos directly in your browser, preview aspect ratios &amp; layouts, style animated captions, cut manual clips, download real WebM clips &amp; ZIP bundles, and prepare AI jobs for your future backend API.</p>
-              <div class="row">
-                <button class="btn btn-primary" data-nav="new-project">Upload Video / New Project</button>
-                <button class="btn btn-outline-cyan" data-nav="clipper">Open AI Viral Clipper</button>
-                <button class="btn" data-nav="editor">Manual Video Editor</button>
+              <div class="parrot-hero-wrap" aria-hidden="true">
+                <svg class="parrot-mascot" width="122" height="122" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="parrotBody" x1="28" y1="18" x2="88" y2="98" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#4ade80"/>
+                      <stop offset="55%" stop-color="#22c55e"/>
+                      <stop offset="100%" stop-color="#15803d"/>
+                    </linearGradient>
+                    <linearGradient id="parrotWing" x1="40" y1="44" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#16a34a"/>
+                      <stop offset="100%" stop-color="#0f1419"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- Soft circular emblem -->
+                  <circle cx="60" cy="60" r="52" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+                  <!-- Branch -->
+                  <path d="M22 92C44 87 72 86 98 90" stroke="#0f1419" stroke-width="5.5" stroke-linecap="round"/>
+                  <!-- Tail feathers -->
+                  <path d="M52 78L36 108L49 102L58 84Z" fill="#15803d"/>
+                  <path d="M57 82L47 110L60 98L64 82Z" fill="#0f1419"/>
+                  <!-- Parrot crest -->
+                  <path d="M46 27C41 18 48 13 55 20C57 12 65 14 64 23" fill="#22c55e" stroke="#15803d" stroke-width="1.5" stroke-linejoin="round"/>
+                  <!-- Body & head -->
+                  <path d="M43 44C43 29 55 20 68 23C81 26 86 38 83 52C80 68 70 84 54 84C42 84 36 74 39 60C41 53 43 49 43 44Z" fill="url(#parrotBody)"/>
+                  <!-- Chest highlight -->
+                  <path d="M48 53C45 64 47 75 56 79C62 72 64 60 61 49C56 49 51 51 48 53Z" fill="#bbf7d0" opacity="0.65"/>
+                  <!-- Wing -->
+                  <path d="M62 47C76 47 84 59 77 77C71 84 61 82 57 74C54 66 56 53 62 47Z" fill="url(#parrotWing)"/>
+                  <path d="M62 56C69 57 74 63 72 72" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+                  <!-- White eye patch & eye -->
+                  <ellipse cx="56" cy="36" rx="8" ry="7.5" fill="#ffffff"/>
+                  <circle cx="55" cy="35.5" r="4" fill="#0f1419"/>
+                  <circle cx="53.6" cy="34" r="1.4" fill="#ffffff"/>
+                  <!-- Beak -->
+                  <path d="M44 37C35 37 29 43 32 50C35 48 39 46 44 46Z" fill="#0f1419"/>
+                  <path d="M36 46C39 46 42 46 44 48C42 52 38 52 36 49Z" fill="#22c55e"/>
+                  <!-- Feet -->
+                  <path d="M51 85V91M56 85V91M64 84V89M69 84V89" stroke="#0f1419" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Tiny play badge -->
+                  <circle cx="91" cy="33" r="12" fill="#0f1419"/>
+                  <path d="M88 27L98 33L88 39V27Z" fill="#4ade80"/>
+                </svg>
               </div>
             </div>
 
             <div class="grid grid-4" id="dashboardMetrics"></div>
 
             <div class="notice warn">
-              <strong>Honest Status:</strong> This single-file frontend works directly on GitHub Pages with real HTML5 video upload, duration/size inspection, manual clip cutting, live aspect ratio &amp; caption previews, Web Speech voice preview, SRT/VTT caption downloads, WebM recording (where supported), and real ZIP downloads. Server-side AI viral scoring, FFmpeg MP4/4K transcoding, and neural speech translation will activate once you connect your backend URL in <b>Settings</b>.
+              <strong>Honest Status:</strong> This single-file frontend works directly on GitHub Pages with real HTML5 video upload, duration/size inspection, manual clip cutting, live aspect ratio &amp; caption previews, Web Speech voice preview, SRT/VTT downloads, browser video export (WebM/MP4 where supported by your browser), animated GIF export, original-video download, and video-only ZIP bundles. Server-side AI viral scoring, FFmpeg H.264/H.265/4K transcoding, and neural speech translation activate once you connect your backend URL in <b>Settings</b>.
             </div>
 
             <div>
@@ -1370,7 +1532,7 @@
               <div class="card stack">
                 <input type="file" id="videoFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" class="hidden" />
                 <div class="dropzone" id="videoDropzone" tabindex="0" role="button" aria-label="Upload video file">
-                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.8">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.9">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                     <polyline points="17 8 12 3 7 8"/>
                     <line x1="12" y1="3" x2="12" y2="15"/>
@@ -1822,7 +1984,7 @@
                     <label for="wsCapSampleInput">Live Caption Text Preview (auto-wraps to ≤ 2 lines)</label>
                     <input class="input" id="wsCapSampleInput" placeholder="Try English or Urdu text..." />
                   </div>
-                  <div class="card-black" style="min-height:110px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(59,130,246,0.25),#03060e);">
+                  <div class="card-black" style="min-height:110px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(34,197,94,0.22),#0f1419);border-color:#1f2937;">
                     <div class="caption-overlay" id="wsMiniCapPreview" style="position:relative;left:auto;top:auto;transform:none;">Sample 2-line caption preview</div>
                   </div>
                   <div class="row-between">
@@ -1870,36 +2032,48 @@
             <div class="card stack ws-section" id="ws-step-9">
               <div class="ws-sec-head">
                 <h3 class="ws-sec-title"><span class="ws-sec-num">9</span>Export &amp; Download</h3>
-                <span class="status-chip cyan">MP4 (Backend) • WebM &amp; ZIP (Browser)</span>
+                <span class="status-chip ok" id="wsExportFormatBadge">Real Video Export</span>
               </div>
               <div class="grid grid-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
                 <div class="field">
-                  <label for="wsExpRes">Resolution</label>
-                  <select class="select" id="wsExpRes">
-                    <option value="original">Original Quality</option>
-                    <option value="480p">480p (SD)</option>
-                    <option value="720p" selected>720p (HD)</option>
-                    <option value="1080p">1080p (Full HD)</option>
-                    <option value="4k">4K (Backend)</option>
+                  <label for="wsExpFormat">Output Format</label>
+                  <select class="select" id="wsExpFormat">
+                    <option value="mp4-h264" selected>MP4 (H.264) - Recommended</option>
+                    <option value="mp4-h265">MP4 (H.265 / HEVC)</option>
+                    <option value="webm-vp9">WebM (VP9)</option>
+                    <option value="webm-vp8">WebM (VP8)</option>
+                    <option value="gif">GIF (Animated Video)</option>
+                    <option value="original">Original Format</option>
                   </select>
                 </div>
                 <div class="field">
-                  <label for="wsExpFormat">Format</label>
-                  <select class="select" id="wsExpFormat">
-                    <option value="mp4">MP4 (FFmpeg Backend)</option>
-                    <option value="webm">WebM (In-Browser)</option>
-                    <option value="zip">ZIP Bundle (All Clips)</option>
+                  <label for="wsExpRes">Resolution</label>
+                  <select class="select" id="wsExpRes">
+                    <option value="720p" selected>720p HD</option>
+                    <option value="1080p">1080p Full HD</option>
+                    <option value="1440p">1440p 2K</option>
+                    <option value="2160p">2160p 4K</option>
+                    <option value="original">Original Resolution</option>
                   </select>
                 </div>
-                <label class="row" style="font-size:13px;cursor:pointer;align-self:end;padding-bottom:10px;">
-                  <input type="checkbox" id="wsExpBurnCaps" checked />
-                  <span>Burn captions (MP4 backend)</span>
-                </label>
+                <div class="field">
+                  <label for="wsExpQuality">Video Quality</label>
+                  <select class="select" id="wsExpQuality">
+                    <option value="standard">Standard (2.5 Mbps)</option>
+                    <option value="high" selected>High (5 Mbps)</option>
+                    <option value="studio">Studio (10 Mbps)</option>
+                  </select>
+                </div>
               </div>
+              <label class="row" style="font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="wsExpBurnCaps" checked />
+                <span>Burn 2-line captions into rendered video (FFmpeg backend)</span>
+              </label>
+              <div class="notice hidden" id="wsExportFormatNote"></div>
               <div class="row">
-                <button class="btn btn-primary" id="wsRenderMp4Btn">Render &amp; Download MP4 Clips (Backend)</button>
-                <button class="btn btn-outline-cyan" id="wsBrowserWebmBtn">Export Selected Clip (.webm)</button>
-                <button class="btn btn-purple" id="wsZipBundleBtn">Download All as .ZIP</button>
+                <button class="btn btn-primary" id="wsRenderMp4Btn">Export &amp; Download Video</button>
+                <button class="btn btn-secondary" id="wsBrowserWebmBtn">Download Selected Clip</button>
+                <button class="btn btn-outline-cyan" id="wsZipBundleBtn">Download All Videos (.ZIP)</button>
               </div>
               <div id="wsExportProgressWrap" class="stack hidden" style="gap:6px;">
                 <div class="row-between small">
@@ -2057,7 +2231,7 @@
                     <video id="editorBgBlurVideo" class="aspect-bg-blur hidden" muted playsinline loop></video>
                     <video id="editorVideoEl" class="aspect-video-main hidden" playsinline></video>
                     <div class="aspect-empty" id="editorEmptyMsg">
-                      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg>
+                      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg>
                       <strong>No Video Uploaded Yet</strong>
                       <span>Live aspect ratio, layout &amp; caption preview are active.</span>
                       <button class="btn btn-sm btn-outline-cyan" data-nav="new-project">Upload Video</button>
@@ -2327,7 +2501,7 @@
                 <div class="stage-wrap" style="min-height:260px;">
                   <div class="aspect-frame vertical-cap" id="captionPreviewFrame" style="aspect-ratio: 9 / 16;">
                     <video id="captionVideoEl" class="aspect-video-main hidden" playsinline muted controls></video>
-                    <div class="aspect-empty" id="captionEmptyBg" style="background:radial-gradient(circle at 50% 40%, rgba(59,130,246,0.28), rgba(5,10,24,0.96));width:100%;height:100%;justify-content:center;">
+                    <div class="aspect-empty" id="captionEmptyBg" style="background:radial-gradient(circle at 50% 40%, rgba(34,197,94,0.24), #0f1419);width:100%;height:100%;justify-content:center;color:#e5e7eb;">
                       <span style="opacity:0.75;">Live Caption Preview Stage</span>
                     </div>
                     <div class="caption-overlay" id="liveCaptionPreview">Create viral clips effortlessly with SK Clip AI</div>
@@ -2485,7 +2659,7 @@
 
             <div class="card-black row-between">
               <div class="muted small">
-                <strong style="color:#fff;">Browser Storage Notice:</strong> Project metadata, clips, captions &amp; styles persist in <code>localStorage</code> (<span class="mono" id="storageUsageText">0 KB</span> / ~5 MB browser quota). Large video files stay only in session memory and must be re-selected after reload.
+                <strong style="color:var(--text);">Browser Storage Notice:</strong> Project metadata, clips, captions &amp; styles persist in <code>localStorage</code> (<span class="mono" id="storageUsageText">0 KB</span> / ~5 MB browser quota). Large video files stay only in session memory and must be re-selected after reload.
               </div>
             </div>
 
@@ -2521,10 +2695,10 @@
 
                 <div class="divider"></div>
                 <div class="row">
-                  <button class="btn btn-outline-cyan" id="downloadOriginalVideoBtn">Download Original Video</button>
-                  <button class="btn btn-primary" id="exportWebmClipBtn">Export First Selected Clip (.webm)</button>
+                  <button class="btn btn-secondary" id="downloadOriginalVideoBtn">Download Original Video</button>
+                  <button class="btn btn-primary" id="exportWebmClipBtn">Export &amp; Download Video Clip</button>
                 </div>
-                <button class="btn btn-purple btn-block" id="downloadAllZipBtn">Download All Selected as Real .ZIP Bundle</button>
+                <button class="btn btn-outline-cyan btn-block" id="downloadAllZipBtn">Download All Videos as .ZIP</button>
 
                 <div id="exportProgressWrap" class="stack hidden" style="gap:6px;">
                   <div class="row-between small">
@@ -2537,7 +2711,21 @@
               </div>
 
               <div class="card stack">
-                <h3 class="card-title">Export Settings</h3>
+                <div class="row-between">
+                  <h3 class="card-title" style="margin:0;">Export Settings</h3>
+                  <span class="status-chip ok" id="exportFormatSupportBadge">Checking…</span>
+                </div>
+                <div class="field">
+                  <label for="expFormat">Output Format</label>
+                  <select class="select" id="expFormat">
+                    <option value="mp4-h264" selected>MP4 (H.264) - Recommended</option>
+                    <option value="mp4-h265">MP4 (H.265 / HEVC)</option>
+                    <option value="webm-vp9">WebM (VP9)</option>
+                    <option value="webm-vp8">WebM (VP8)</option>
+                    <option value="gif">GIF (Animated Video)</option>
+                    <option value="original">Original Format</option>
+                  </select>
+                </div>
                 <div class="field">
                   <label for="expRatio">Aspect Ratio</label>
                   <select class="select" id="expRatio"></select>
@@ -2546,10 +2734,11 @@
                   <div class="field">
                     <label for="expResolution">Resolution</label>
                     <select class="select" id="expResolution">
-                      <option value="480p">480p (SD)</option>
-                      <option value="720p" selected>720p (HD)</option>
-                      <option value="1080p">1080p (Full HD)</option>
-                      <option value="4k">4K (Backend Recommended)</option>
+                      <option value="720p" selected>720p HD</option>
+                      <option value="1080p">1080p Full HD</option>
+                      <option value="1440p">1440p 2K</option>
+                      <option value="2160p">2160p 4K</option>
+                      <option value="original">Original Resolution</option>
                     </select>
                   </div>
                   <div class="field">
@@ -2561,16 +2750,9 @@
                     </select>
                   </div>
                 </div>
-                <div class="field">
-                  <label for="expFormat">Output Format</label>
-                  <select class="select" id="expFormat">
-                    <option value="webm">WebM (Real Browser MediaRecorder)</option>
-                    <option value="mp4">MP4 (H.264 — Requires FFmpeg Backend)</option>
-                    <option value="zip">ZIP Bundle (Manifest + SRT + VTT + Clips)</option>
-                  </select>
-                </div>
+                <div class="notice hidden" id="exportFormatCompatBox"></div>
                 <div class="muted small">
-                  Browser export captures real video frames via HTML5 <code>captureStream()</code> + <code>MediaRecorder</code> when supported. The real <b>.ZIP</b> packager runs 100% locally in pure JavaScript and includes your project JSON, clip timestamps, SRT/VTT captions, and any exported WebM clips from this session.
+                  Downloads always produce real playable video files (<code>.mp4</code>, <code>.webm</code>, <code>.gif</code>, or your original video format) with correct MIME types—never HTML, code, or PDFs. ZIP downloads package actual video files (plus optional <code>.srt</code>/<code>.vtt</code> subtitles).
                 </div>
               </div>
             </div>
@@ -2701,7 +2883,7 @@
       { id: "white-outline", label: "White Outline", color: "#ffffff", bg: "#000000", bgOpacity: 0, outline: "#000000", outlineW: 2.5, shadow: true, font: "Arial, sans-serif", size: 20 },
       { id: "karaoke", label: "Karaoke", color: "#ffffff", bg: "#050a18", bgOpacity: 65, outline: "#000000", outlineW: 1, shadow: true, font: "Montserrat, system-ui, sans-serif", size: 21 },
       { id: "keywords", label: "Highlighted Keywords", color: "#f8fafc", bg: "#0b1226", bgOpacity: 82, outline: "#000000", outlineW: 0.5, shadow: true, font: "Poppins, 'Segoe UI', sans-serif", size: 19 },
-      { id: "social", label: "Modern Social", color: "#03060e", bg: "#00e5ff", bgOpacity: 95, outline: "#000000", outlineW: 0, shadow: false, font: "Roboto, 'Segoe UI', sans-serif", size: 19 }
+      { id: "social", label: "Modern Social", color: "#06130b", bg: "#22c55e", bgOpacity: 95, outline: "#000000", outlineW: 0, shadow: false, font: "Roboto, 'Segoe UI', sans-serif", size: 19 }
     ];
 
     const VOICE_PERSONAS = [
@@ -2889,15 +3071,149 @@
     }
 
     function triggerDownload(blobOrText, filename, mime = "application/octet-stream") {
-      const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: mime });
+      const safeName = String(filename || "download").replace(/[\/\\:*?"<>|]+/g, "_");
+      let blob;
+      if (blobOrText instanceof Blob) {
+        // Re-wrap blob with explicit MIME type when caller specifies a concrete media type
+        const curType = (blobOrText.type || "").split(";")[0].trim().toLowerCase();
+        const wantType = (mime || "").split(";")[0].trim().toLowerCase();
+        if (wantType && wantType !== "application/octet-stream" && curType !== wantType) {
+          blob = new Blob([blobOrText], { type: mime });
+        } else {
+          blob = blobOrText;
+        }
+      } else {
+        blob = new Blob([blobOrText], { type: mime });
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = safeName;
+      a.rel = "noopener";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function safeVideoDownload(blob, filename, expectedMime) {
+      if (!(blob instanceof Blob) || blob.size === 0) {
+        throw new Error("Video file is empty (0 bytes). Export aborted.");
+      }
+      const forbidden = ["text/html", "application/pdf", "application/json", "text/javascript", "application/javascript", "text/plain"];
+      const actualBase = (blob.type || "").split(";")[0].trim().toLowerCase();
+      if (forbidden.includes(actualBase)) {
+        throw new Error(`Blocked invalid download (${actualBase}) — only real video/GIF files are allowed.`);
+      }
+      const mime = expectedMime || (actualBase.startsWith("video/") || actualBase === "image/gif" ? actualBase : "video/mp4");
+      triggerDownload(blob, filename, mime);
+    }
+
+    // Pure-JS GIF89a animated encoder (3-3-2 256-color palette + LZW, zero dependencies)
+    function encodeAnimatedGif(frames, width, height, delayCs = 10) {
+      const out = [];
+      const pushByte = (b) => out.push(b & 0xff);
+      const pushWord = (w) => { out.push(w & 0xff, (w >> 8) & 0xff); };
+      const pushStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+
+      pushStr("GIF89a");
+      pushWord(width);
+      pushWord(height);
+      pushByte(0xf7); // Global color table (256 colors)
+      pushByte(0);
+      pushByte(0);
+
+      // 256-color 3-3-2 uniform RGB palette
+      for (let i = 0; i < 256; i++) {
+        const r = Math.round(((i >> 5) & 7) * 255 / 7);
+        const g = Math.round(((i >> 2) & 7) * 255 / 7);
+        const b = Math.round((i & 3) * 255 / 3);
+        out.push(r, g, b);
+      }
+
+      // Netscape 2.0 infinite loop extension
+      pushByte(0x21); pushByte(0xff); pushByte(0x0b);
+      pushStr("NETSCAPE2.0");
+      pushByte(0x03); pushByte(0x01); pushWord(0); pushByte(0x00);
+
+      const lzwCompress = (indices) => {
+        const minCodeSize = 8;
+        const clearCode = 1 << minCodeSize;
+        const eoiCode = clearCode + 1;
+        const bytes = [];
+        let bitBuf = 0, bitCount = 0;
+        let codeSize = minCodeSize + 1;
+        let nextCode = eoiCode + 1;
+        let dict = new Map();
+
+        const emit = (code) => {
+          bitBuf |= code << bitCount;
+          bitCount += codeSize;
+          while (bitCount >= 8) {
+            bytes.push(bitBuf & 0xff);
+            bitBuf >>= 8;
+            bitCount -= 8;
+          }
+        };
+
+        const resetDict = () => {
+          dict = new Map();
+          nextCode = eoiCode + 1;
+          codeSize = minCodeSize + 1;
+        };
+
+        emit(clearCode);
+        let prefix = indices[0];
+        for (let i = 1; i < indices.length; i++) {
+          const k = indices[i];
+          const key = (prefix << 8) | k;
+          const existing = dict.get(key);
+          if (existing !== undefined) {
+            prefix = existing;
+          } else {
+            emit(prefix);
+            if (nextCode < 4096) {
+              dict.set(key, nextCode++);
+              if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+            } else {
+              emit(clearCode);
+              resetDict();
+            }
+            prefix = k;
+          }
+        }
+        emit(prefix);
+        emit(eoiCode);
+        if (bitCount > 0) bytes.push(bitBuf & 0xff);
+        return bytes;
+      };
+
+      const pixelCount = width * height;
+      for (const rgba of frames) {
+        const indices = new Uint8Array(pixelCount);
+        for (let p = 0, q = 0; p < pixelCount; p++, q += 4) {
+          const r = rgba[q] >> 5;
+          const g = rgba[q + 1] >> 5;
+          const b = rgba[q + 2] >> 6;
+          indices[p] = (r << 5) | (g << 2) | b;
+        }
+        pushByte(0x21); pushByte(0xf9); pushByte(0x04);
+        pushByte(0x04);
+        pushWord(Math.max(2, Math.round(delayCs)));
+        pushByte(0x00); pushByte(0x00);
+        pushByte(0x2c); pushWord(0); pushWord(0); pushWord(width); pushWord(height); pushByte(0x00);
+        pushByte(8);
+        const compressed = lzwCompress(indices);
+        for (let i = 0; i < compressed.length; i += 255) {
+          const chunkLen = Math.min(255, compressed.length - i);
+          pushByte(chunkLen);
+          for (let j = 0; j < chunkLen; j++) out.push(compressed[i + j]);
+        }
+        pushByte(0x00);
+      }
+
+      pushByte(0x3b);
+      return new Blob([new Uint8Array(out)], { type: "image/gif" });
     }
 
     function safeFileSlug(name) {
@@ -3206,6 +3522,7 @@
 
       refreshActiveView();
       window.scrollTo({ top: 0, behavior: "instant" });
+      revealActiveViewCards(viewId);
     }
 
     function syncTopbarProjectPill() {
@@ -4462,7 +4779,7 @@
 
       $("voPersonaGrid").innerHTML = VOICE_PERSONAS.map(p =>
         `<button class="chip" data-persona="${p.id}" style="flex-direction:column;align-items:flex-start;padding:12px;min-height:60px;">
-          <span style="font-weight:700;color:#fff;">${esc(p.name)}</span>
+          <span style="font-weight:700;color:var(--text);">${esc(p.name)}</span>
           <span class="muted small">${esc(p.desc)}</span>
         </button>`
       ).join("");
@@ -4688,8 +5005,141 @@
     }
 
     // =========================================================
-    // 16. EXPORT CENTER (Real WebM Capture + Real ZIP Builder)
+    // 16. EXPORT CENTER (Multi-Format Real Video + GIF + ZIP)
     // =========================================================
+    const EXPORT_FORMAT_META = {
+      "mp4-h264": {
+        label: "MP4 (H.264)",
+        ext: ".mp4",
+        mime: "video/mp4",
+        candidates: ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=h264,aac", "video/mp4"]
+      },
+      "mp4-h265": {
+        label: "MP4 (H.265 / HEVC)",
+        ext: ".mp4",
+        mime: "video/mp4",
+        candidates: ["video/mp4;codecs=hvc1.1.6.L93.B0,mp4a.40.2", "video/mp4;codecs=hev1.1.6.L93.B0,mp4a.40.2", "video/mp4;codecs=hvc1", "video/mp4;codecs=hev1"]
+      },
+      "webm-vp9": {
+        label: "WebM (VP9)",
+        ext: ".webm",
+        mime: "video/webm",
+        candidates: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp9", "video/webm"]
+      },
+      "webm-vp8": {
+        label: "WebM (VP8)",
+        ext: ".webm",
+        mime: "video/webm",
+        candidates: ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8,vorbis", "video/webm;codecs=vp8", "video/webm"]
+      },
+      "gif": {
+        label: "GIF (Animated)",
+        ext: ".gif",
+        mime: "image/gif",
+        candidates: []
+      },
+      "original": {
+        label: "Original Format",
+        ext: "",
+        mime: "",
+        candidates: []
+      }
+    };
+
+    let backendEncoders = null;
+
+    function guessMimeFromFilename(name) {
+      const ext = String(name || "").toLowerCase().split(".").pop();
+      return ({
+        mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime",
+        webm: "video/webm", mkv: "video/x-matroska", ogv: "video/ogg",
+        avi: "video/x-msvideo", gif: "image/gif", zip: "application/zip"
+      })[ext] || "video/mp4";
+    }
+
+    function pickSupportedBrowserMime(fmtKey) {
+      const meta = EXPORT_FORMAT_META[fmtKey];
+      if (!meta || !meta.candidates.length) return null;
+      if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return null;
+      for (const cand of meta.candidates) {
+        try {
+          if (MediaRecorder.isTypeSupported(cand)) return cand;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function computeExportDims(srcW, srcH, aspectRatio, resolution, customW = 4, customH = 5) {
+      const baseHeights = { "480p": 480, "720p": 720, "1080p": 1080, "1440p": 1440, "2160p": 2160, "4k": 2160 };
+      const ratioMap = { "9:16": [9, 16], "16:9": [16, 9], "1:1": [1, 1], "4:5": [4, 5], "3:4": [3, 4], "4:3": [4, 3], "21:9": [21, 9] };
+      let w = srcW || 1280, h = srcH || 720;
+      if (resolution === "original" && aspectRatio === "original") {
+        // Keep native resolution
+      } else if (aspectRatio === "original") {
+        const targetH = baseHeights[resolution] || h;
+        const r = (srcW && srcH) ? (srcW / srcH) : (16 / 9);
+        h = targetH;
+        w = Math.round(h * r);
+      } else {
+        const pair = aspectRatio === "custom" ? [Math.max(1, Number(customW) || 4), Math.max(1, Number(customH) || 5)] : (ratioMap[aspectRatio] || [9, 16]);
+        const targetShort = baseHeights[resolution] || Math.min(srcW || 720, srcH || 1280);
+        if (pair[0] >= pair[1]) {
+          h = targetShort;
+          w = Math.round(targetShort * pair[0] / pair[1]);
+        } else {
+          w = targetShort;
+          h = Math.round(targetShort * pair[1] / pair[0]);
+        }
+      }
+      w = Math.max(16, w - (w % 2));
+      h = Math.max(16, h - (h % 2));
+      return { width: w, height: h };
+    }
+
+    function updateExportFormatUi(selectId, badgeId, noteId) {
+      const sel = $(selectId);
+      const badge = $(badgeId);
+      const note = $(noteId);
+      if (!sel || !badge || !note) return;
+      const fmtKey = sel.value;
+      const hasBackend = Boolean(getBackendBase());
+      if (fmtKey === "original") {
+        badge.className = "status-chip ok";
+        badge.textContent = "Direct Download Ready";
+        note.className = "notice success";
+        showBox(note, "Downloads your real uploaded video file directly in its original format, resolution, and MIME type.");
+        return;
+      }
+      if (fmtKey === "gif") {
+        badge.className = "status-chip ok";
+        badge.textContent = "Ready (Browser + Backend)";
+        note.className = "notice";
+        showBox(note, hasBackend
+          ? "Uses FFmpeg palettegen on your backend for crisp animated GIF output."
+          : "Runs in-browser with a built-in GIF89a encoder (auto-capped to 480px width and 15s for fast mobile export).");
+        return;
+      }
+      const nativeMime = pickSupportedBrowserMime(fmtKey);
+      if (hasBackend) {
+        badge.className = "status-chip ok";
+        badge.textContent = `Backend Ready (${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey})`;
+        note.className = "notice success";
+        showBox(note, `Backend FFmpeg will render a real ${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey} file with the selected resolution & quality.`);
+        return;
+      }
+      if (nativeMime) {
+        badge.className = "status-chip ok";
+        badge.textContent = `Browser Supported (${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey})`;
+        note.className = "notice success";
+        showBox(note, `Your browser natively supports recording ${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey} (${nativeMime}).`);
+      } else {
+        badge.className = "status-chip";
+        badge.textContent = "Needs FFmpeg Backend";
+        note.className = "notice warn";
+        showBox(note, `${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey} encoding isn't supported natively by this browser without the FFmpeg backend. Choose WebM (VP9), WebM (VP8), GIF, or Original Format for instant browser downloads—or connect your backend in Settings.`);
+      }
+    }
+
     function initExportView() {
       populateRatioSelect($("expRatio"), "9:16");
 
@@ -4705,15 +5155,50 @@
         renderExportView();
       });
 
+      $("expFormat").addEventListener("change", () => updateExportFormatUi("expFormat", "exportFormatSupportBadge", "exportFormatCompatBox"));
+
       $("downloadOriginalVideoBtn").addEventListener("click", () => {
         const media = getActiveSessionMedia();
-        if (!media) { toast("No uploaded video in this session.", "warn"); return; }
-        triggerDownload(media.file, media.name, media.type);
-        toast(`Downloading ${media.name}`);
+        if (!media || !media.file) {
+          showBox($("exportStatusBox"), "No uploaded local video in this session. Upload a video first to download it.");
+          $("exportStatusBox").className = "notice warn";
+          return;
+        }
+        try {
+          const mime = (media.type && media.type.startsWith("video/")) ? media.type : guessMimeFromFilename(media.name);
+          safeVideoDownload(media.file, media.name, mime);
+          $("exportStatusBox").className = "notice success";
+          showBox($("exportStatusBox"), `Downloading original video: ${media.name} (${fmtBytes(media.file.size)}, ${mime})`);
+          toast(`Downloading ${media.name}`);
+        } catch (err) {
+          $("exportStatusBox").className = "notice error";
+          showBox($("exportStatusBox"), err.message);
+        }
       });
 
-      $("exportWebmClipBtn").addEventListener("click", exportSelectedClipWebm);
-      $("downloadAllZipBtn").addEventListener("click", exportProjectZip);
+      $("exportWebmClipBtn").addEventListener("click", () => {
+        exportSelectedClipVideo({
+          format: $("expFormat").value,
+          resolution: $("expResolution").value,
+          quality: $("expQuality").value,
+          aspectRatio: $("expRatio").value,
+          progressFn: setExportProgress,
+          statusEl: $("exportStatusBox"),
+          triggerBtn: $("exportWebmClipBtn"),
+          preferBackend: Boolean(getBackendBase()) && !["original"].includes($("expFormat").value)
+        });
+      });
+      $("downloadAllZipBtn").addEventListener("click", () => {
+        exportProjectZip({
+          format: $("expFormat").value,
+          resolution: $("expResolution").value,
+          quality: $("expQuality").value,
+          aspectRatio: $("expRatio").value,
+          progressFn: setExportProgress,
+          statusEl: $("exportStatusBox")
+        });
+      });
+      updateExportFormatUi("expFormat", "exportFormatSupportBadge", "exportFormatCompatBox");
     }
 
     function setExportProgress(show, label, pct) {
@@ -4723,20 +5208,92 @@
       $("exportProgressFill").style.width = `${Math.max(0, Math.min(100, pct || 0))}%`;
     }
 
+    function setWsExportProgress(show, label, pct) {
+      $("wsExportProgressWrap").classList.toggle("hidden", !show);
+      $("wsExportProgLabel").textContent = label || "";
+      $("wsExportProgPct").textContent = `${Math.round(pct || 0)}%`;
+      $("wsExportProgFill").style.width = `${Math.max(0, Math.min(100, pct || 0))}%`;
+    }
+
     function exportSelectedClipWebm() {
+      return exportSelectedClipVideo({
+        format: $("wsExpFormat") ? $("wsExpFormat").value : ($("expFormat").value || "webm-vp9"),
+        resolution: $("wsExpRes") ? $("wsExpRes").value : ($("expResolution").value || "720p"),
+        quality: $("wsExpQuality") ? $("wsExpQuality").value : ($("expQuality").value || "high"),
+        aspectRatio: getActiveProject()?.editor?.aspectRatio || $("expRatio").value || "9:16",
+        progressFn: setWsExportProgress,
+        statusEl: $("wsExportResultBox"),
+        triggerBtn: $("wsBrowserWebmBtn"),
+        preferBackend: false
+      });
+    }
+
+    function exportSelectedClipVideo(opts = {}) {
+      const format = opts.format || $("expFormat").value || "mp4-h264";
+      const resolution = opts.resolution || $("expResolution").value || "720p";
+      const quality = opts.quality || $("expQuality").value || "high";
+      const aspectRatio = opts.aspectRatio || $("expRatio").value || "9:16";
+      const progressFn = opts.progressFn || setExportProgress;
+      const statusEl = opts.statusEl || $("exportStatusBox");
+      const triggerBtn = opts.triggerBtn || $("exportWebmClipBtn");
+
       const proj = getActiveProject();
       const media = getActiveSessionMedia();
       if (!proj || !media) {
-        showBox($("exportStatusBox"), "Upload a video in this session first before exporting a real WebM clip.");
+        statusEl.className = "notice warn";
+        showBox(statusEl, "Upload a video in this session first before exporting.");
         return;
       }
-      const chosen = proj.clips.find(c => state.selectedClipIds[c.id]) || proj.clips[0];
-      if (!chosen) {
-        showBox($("exportStatusBox"), "Create at least one manual clip in the Viral Clipper view first.");
+
+      // Fast path: Original format directly from uploaded file
+      if (format === "original") {
+        if (!media.file) {
+          statusEl.className = "notice warn";
+          showBox(statusEl, "Original file is only available for local uploaded videos (or use Backend Export).");
+          return;
+        }
+        try {
+          const mime = (media.type && media.type.startsWith("video/")) ? media.type : guessMimeFromFilename(media.name);
+          safeVideoDownload(media.file, media.name, mime);
+          statusEl.className = "notice success";
+          showBox(statusEl, `Downloaded real original video: ${media.name} (${fmtBytes(media.file.size)}, ${mime}).`);
+          toast(`Downloaded ${media.name}`);
+        } catch (err) {
+          statusEl.className = "notice error";
+          showBox(statusEl, err.message);
+        }
         return;
       }
+
+      // Route to FFmpeg backend if connected and preferred (supports all formats/codecs)
+      if (opts.preferBackend && getBackendBase()) {
+        return wsRunRenderMp4Backend({ format, resolution, quality, statusEl, progressFn });
+      }
+
+      const chosen = proj.clips.find(c => state.selectedClipIds[c.id]) || proj.clips[0] || {
+        id: "full",
+        title: "Full Video",
+        start: 0,
+        end: media.duration || 10
+      };
+
+      // Animated GIF in-browser via built-in pure-JS GIF89a encoder
+      if (format === "gif") {
+        return exportClipAsGifInBrowser(proj, media, chosen, { resolution, quality, aspectRatio, progressFn, statusEl, triggerBtn });
+      }
+
+      const fmtMeta = EXPORT_FORMAT_META[format] || EXPORT_FORMAT_META["webm-vp9"];
+      const supportedMime = pickSupportedBrowserMime(format);
+      if (!supportedMime) {
+        statusEl.className = "notice warn";
+        showBox(statusEl, `${fmtMeta.label} is not supported natively in this browser. Connect your FastAPI + FFmpeg backend in Settings for ${fmtMeta.label}, or select WebM (VP9), WebM (VP8), GIF, or Original Format to download a real video right now.`);
+        toast(`${fmtMeta.label} needs FFmpeg backend`, "warn");
+        return;
+      }
+
       if (typeof MediaRecorder === "undefined") {
-        showBox($("exportStatusBox"), "Your browser does not support MediaRecorder for WebM exports. Use Download ZIP Bundle instead.");
+        statusEl.className = "notice warn";
+        showBox(statusEl, "Your browser does not support MediaRecorder. Choose Original Format or connect the FFmpeg backend.");
         return;
       }
 
@@ -4745,192 +5302,273 @@
       tempVideo.muted = false;
       tempVideo.playsInline = true;
       tempVideo.preload = "auto";
+      tempVideo.crossOrigin = "anonymous";
       tempVideo.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
 
-      if (typeof tempVideo.captureStream !== "function" && typeof tempVideo.mozCaptureStream !== "function") {
-        showBox($("exportStatusBox"), "This browser does not support video.captureStream(). Try desktop Chrome/Edge or download the ZIP bundle.");
-        return;
-      }
-
       document.body.appendChild(tempVideo);
-      const qualityBitrate = { standard: 2500000, high: 5000000, studio: 10000000 }[$("expQuality").value] || 5000000;
-      const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "video/webm";
+      const qualityBitrate = { standard: 2500000, high: 5000000, studio: 10000000 }[quality] || 5000000;
 
       let timer = null;
-      let stream = null;
+      let rafId = null;
+      let videoStream = null;
+      let outStream = null;
       let recorder = null;
+      let canvas = null;
       let cleanedUp = false;
 
       const cleanup = () => {
         if (cleanedUp) return;
         cleanedUp = true;
         if (timer) { clearInterval(timer); timer = null; }
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         tempVideo.onloadedmetadata = null;
         tempVideo.onseeked = null;
         tempVideo.onerror = null;
         try { tempVideo.pause(); } catch (_) {}
-        if (stream) {
-          try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
-        }
+        if (videoStream) { try { videoStream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+        if (outStream) { try { outStream.getTracks().forEach(t => t.stop()); } catch (_) {} }
         try { tempVideo.removeAttribute("src"); tempVideo.load(); } catch (_) {}
         tempVideo.remove();
-        setExportProgress(false);
-        $("exportWebmClipBtn").disabled = false;
+        if (canvas) { canvas.remove(); canvas = null; }
+        progressFn(false);
+        if (triggerBtn) triggerBtn.disabled = false;
       };
 
-      $("exportWebmClipBtn").disabled = true;
-      hideBox($("exportStatusBox"));
-      setExportProgress(true, `Preparing "${chosen.title}"…`, 5);
+      if (triggerBtn) triggerBtn.disabled = true;
+      hideBox(statusEl);
+      progressFn(true, `Preparing ${fmtMeta.label} export for "${chosen.title}"…`, 5);
 
       tempVideo.onloadedmetadata = () => {
         const vidDur = tempVideo.duration || 0;
         if (!isFinite(vidDur) || vidDur <= 0) {
           cleanup();
-          showBox($("exportStatusBox"), "Video duration could not be read for WebM export.");
+          statusEl.className = "notice error";
+          showBox(statusEl, "Video duration could not be read for export.");
           return;
         }
         const start = Math.min(Math.max(0, vidDur - 0.5), Math.max(0, chosen.start));
         const end = Math.min(vidDur, Math.max(start + 0.5, chosen.end));
         const totalDur = Math.max(0.5, end - start);
-        tempVideo.currentTime = start;
+        const dims = computeExportDims(tempVideo.videoWidth, tempVideo.videoHeight, aspectRatio, resolution, proj.editor.customW, proj.editor.customH);
 
+        canvas = document.createElement("canvas");
+        canvas.width = dims.width;
+        canvas.height = dims.height;
+        const ctx = canvas.getContext("2d");
+
+        tempVideo.currentTime = start;
         tempVideo.onseeked = () => {
           tempVideo.onseeked = null;
           try {
-            stream = tempVideo.captureStream ? tempVideo.captureStream() : tempVideo.mozCaptureStream();
+            // Draw scaled cover crop onto canvas so output matches chosen resolution & aspect ratio
+            const drawFrame = () => {
+              if (cleanedUp || !ctx) return;
+              const vw = tempVideo.videoWidth || dims.width;
+              const vh = tempVideo.videoHeight || dims.height;
+              const scale = Math.max(dims.width / vw, dims.height / vh);
+              const dw = vw * scale, dh = vh * scale;
+              ctx.fillStyle = "#000";
+              ctx.fillRect(0, 0, dims.width, dims.height);
+              ctx.drawImage(tempVideo, (dims.width - dw) / 2, (dims.height - dh) / 2, dw, dh);
+              if (!tempVideo.paused && !tempVideo.ended) rafId = requestAnimationFrame(drawFrame);
+            };
+
+            const canvasStream = canvas.captureStream ? canvas.captureStream(30) : null;
+            if (!canvasStream) throw new Error("Canvas captureStream is not supported in this browser.");
+            outStream = new MediaStream();
+            canvasStream.getVideoTracks().forEach(t => outStream.addTrack(t));
+            try {
+              videoStream = tempVideo.captureStream ? tempVideo.captureStream() : (tempVideo.mozCaptureStream ? tempVideo.mozCaptureStream() : null);
+              if (videoStream) videoStream.getAudioTracks().forEach(t => outStream.addTrack(t));
+            } catch (_) {}
+
+            const chunks = [];
+            recorder = new MediaRecorder(outStream, { mimeType: supportedMime, videoBitsPerSecond: qualityBitrate });
+            recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+            recorder.onerror = () => {
+              cleanup();
+              statusEl.className = "notice error";
+              showBox(statusEl, "Recording error occurred during video export.");
+            };
+            recorder.onstop = () => {
+              const outMime = fmtMeta.mime;
+              const blob = new Blob(chunks, { type: outMime });
+              cleanup();
+              if (blob.size === 0) {
+                statusEl.className = "notice error";
+                showBox(statusEl, "Export finished with 0 bytes. Keep this tab active during recording and try again.");
+                return;
+              }
+              const filename = `${safeFileSlug(proj.title)}-${safeFileSlug(chosen.title)}-${resolution}${fmtMeta.ext}`;
+              const expId = uid("exp");
+              sessionRecordedBlobs[expId] = blob;
+              state.exportedHistory.unshift({
+                id: expId,
+                projectId: proj.id,
+                projectTitle: proj.title,
+                filename,
+                format: format.toUpperCase(),
+                mime: outMime,
+                resolution: `${dims.width}×${dims.height}`,
+                size: blob.size,
+                createdAt: new Date().toISOString()
+              });
+              proj.status = "exported";
+              saveState();
+              try {
+                safeVideoDownload(blob, filename, outMime);
+                statusEl.className = "notice success";
+                showBox(statusEl, `Downloaded real video: ${filename} (${dims.width}×${dims.height}, ${fmtBytes(blob.size)}, ${outMime}).`);
+                toast(`Downloaded ${filename}`);
+              } catch (err) {
+                statusEl.className = "notice error";
+                showBox(statusEl, err.message);
+              }
+              renderExportView();
+            };
+
+            drawFrame();
+            recorder.start(250);
+            tempVideo.play().then(() => {
+              rafId = requestAnimationFrame(drawFrame);
+              timer = setInterval(() => {
+                const elapsed = Math.max(0, tempVideo.currentTime - start);
+                const pct = Math.min(100, (elapsed / totalDur) * 100);
+                progressFn(true, `Exporting ${fmtMeta.label} ${dims.width}×${dims.height} (${elapsed.toFixed(1)}s / ${totalDur.toFixed(1)}s)…`, pct);
+                if (tempVideo.currentTime >= end || tempVideo.ended) {
+                  clearInterval(timer);
+                  timer = null;
+                  tempVideo.pause();
+                  setTimeout(() => { if (recorder && recorder.state === "recording") recorder.stop(); }, 180);
+                }
+              }, 140);
+            }).catch(() => {
+              if (recorder && recorder.state === "recording") { try { recorder.stop(); } catch (_) {} }
+              cleanup();
+              statusEl.className = "notice error";
+              showBox(statusEl, "Autoplay blocked while recording. Tap the button again.");
+            });
           } catch (err) {
             cleanup();
-            showBox($("exportStatusBox"), "Could not capture video stream in this browser: " + err.message);
-            return;
+            statusEl.className = "notice error";
+            showBox(statusEl, "Could not start video export: " + err.message);
           }
-
-          const chunks = [];
-          try {
-            recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: qualityBitrate });
-          } catch (_) {
-            try {
-              recorder = new MediaRecorder(stream);
-            } catch (err) {
-              cleanup();
-              showBox($("exportStatusBox"), "Could not initialize MediaRecorder: " + err.message);
-              return;
-            }
-          }
-
-          recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
-          recorder.onerror = () => {
-            cleanup();
-            showBox($("exportStatusBox"), "Recording error occurred during WebM export.");
-          };
-          recorder.onstop = () => {
-            const blob = new Blob(chunks, { type: "video/webm" });
-            cleanup();
-            if (blob.size === 0) {
-              showBox($("exportStatusBox"), "Export finished with 0 bytes. Keep this tab active during recording and try again.");
-              return;
-            }
-            const filename = `${safeFileSlug(proj.title)}-${safeFileSlug(chosen.title)}.webm`;
-            const expId = uid("exp");
-            sessionRecordedBlobs[expId] = blob;
-            state.exportedHistory.unshift({
-              id: expId,
-              projectId: proj.id,
-              projectTitle: proj.title,
-              filename,
-              format: "WEBM",
-              resolution: $("expResolution").value,
-              size: blob.size,
-              createdAt: new Date().toISOString()
-            });
-            proj.status = "exported";
-            saveState();
-            triggerDownload(blob, filename, "video/webm");
-            showBox($("exportStatusBox"), `Exported real WebM clip: ${filename} (${fmtBytes(blob.size)})`);
-            renderExportView();
-            toast(`Downloaded ${filename}`);
-          };
-
-          recorder.start(250);
-          tempVideo.play().then(() => {
-            timer = setInterval(() => {
-              const elapsed = Math.max(0, tempVideo.currentTime - start);
-              const pct = Math.min(100, (elapsed / totalDur) * 100);
-              setExportProgress(true, `Recording "${chosen.title}" (${elapsed.toFixed(1)}s / ${totalDur.toFixed(1)}s)…`, pct);
-              if (tempVideo.currentTime >= end || tempVideo.ended) {
-                clearInterval(timer);
-                timer = null;
-                tempVideo.pause();
-                setTimeout(() => { if (recorder && recorder.state === "recording") recorder.stop(); }, 180);
-              }
-            }, 150);
-          }).catch(() => {
-            if (recorder && recorder.state === "recording") {
-              try { recorder.stop(); } catch (_) {}
-            }
-            cleanup();
-            showBox($("exportStatusBox"), "Autoplay blocked while recording. Click again after interacting with the page.");
-          });
         };
       };
 
       tempVideo.onerror = () => {
-        if (recorder && recorder.state === "recording") {
-          try { recorder.stop(); } catch (_) {}
-        }
+        if (recorder && recorder.state === "recording") { try { recorder.stop(); } catch (_) {} }
         cleanup();
-        showBox($("exportStatusBox"), "Could not decode video for WebM export.");
+        statusEl.className = "notice error";
+        showBox(statusEl, "Could not decode this video in the browser. Convert to H.264 MP4 or connect the FFmpeg backend.");
       };
     }
 
-    async function exportProjectZip() {
+    async function exportClipAsGifInBrowser(proj, media, chosen, opts) {
+      const { aspectRatio, quality, progressFn, statusEl, triggerBtn } = opts;
+      if (triggerBtn) triggerBtn.disabled = true;
+      hideBox(statusEl);
+      const video = document.createElement("video");
+      video.src = media.url;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.crossOrigin = "anonymous";
+      video.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+      document.body.appendChild(video);
+
+      try {
+        progressFn(true, "Loading video for GIF encoding…", 5);
+        await new Promise((resolve, reject) => {
+          video.onloadedmetadata = resolve;
+          video.onerror = () => reject(new Error("Could not decode video for GIF export."));
+        });
+        const dur = Math.min(15, Math.max(0.5, (chosen.end - chosen.start) || Math.min(10, video.duration || 5)));
+        const start = Math.max(0, Math.min((video.duration || dur) - 0.5, chosen.start || 0));
+        const fps = quality === "standard" ? 6 : quality === "high" ? 8 : 10;
+        const maxW = quality === "studio" ? 480 : 360;
+        const dims = computeExportDims(video.videoWidth, video.videoHeight, aspectRatio, "480p", proj.editor.customW, proj.editor.customH);
+        const scale = Math.min(1, maxW / dims.width);
+        const gw = Math.max(16, Math.round(dims.width * scale));
+        const gh = Math.max(16, Math.round(dims.height * scale));
+        const totalFrames = Math.max(2, Math.min(90, Math.round(dur * fps)));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = gw;
+        canvas.height = gh;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        const frames = [];
+
+        for (let i = 0; i < totalFrames; i++) {
+          const t = start + (i / fps);
+          await new Promise((res) => {
+            video.onseeked = res;
+            video.currentTime = Math.min(video.duration || t, t);
+          });
+          const vw = video.videoWidth || gw, vh = video.videoHeight || gh;
+          const sc = Math.max(gw / vw, gh / vh);
+          const dw = vw * sc, dh = vh * sc;
+          ctx.drawImage(video, (gw - dw) / 2, (gh - dh) / 2, dw, dh);
+          frames.push(ctx.getImageData(0, 0, gw, gh).data);
+          progressFn(true, `Capturing GIF frame ${i + 1} / ${totalFrames}…`, 10 + (i / totalFrames) * 75);
+        }
+
+        progressFn(true, "Encoding animated GIF89a…", 90);
+        const gifBlob = encodeAnimatedGif(frames, gw, gh, Math.round(100 / fps));
+        const filename = `${safeFileSlug(proj.title)}-${safeFileSlug(chosen.title)}.gif`;
+        const expId = uid("exp");
+        sessionRecordedBlobs[expId] = gifBlob;
+        state.exportedHistory.unshift({
+          id: expId,
+          projectId: proj.id,
+          projectTitle: proj.title,
+          filename,
+          format: "GIF",
+          mime: "image/gif",
+          resolution: `${gw}×${gh}`,
+          size: gifBlob.size,
+          createdAt: new Date().toISOString()
+        });
+        proj.status = "exported";
+        saveState();
+        safeVideoDownload(gifBlob, filename, "image/gif");
+        statusEl.className = "notice success";
+        showBox(statusEl, `Downloaded real animated GIF: ${filename} (${gw}×${gh}, ${totalFrames} frames, ${fmtBytes(gifBlob.size)}).`);
+        toast(`Downloaded ${filename}`);
+        renderExportView();
+      } catch (err) {
+        statusEl.className = "notice error";
+        showBox(statusEl, `GIF export failed: ${err.message}`);
+      } finally {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        video.remove();
+        progressFn(false);
+        if (triggerBtn) triggerBtn.disabled = false;
+      }
+    }
+
+    async function exportProjectZip(opts = {}) {
       const proj = getActiveProject();
+      const progressFn = opts.progressFn || setExportProgress;
+      const statusEl = opts.statusEl || $("exportStatusBox");
       if (!proj) {
-        showBox($("exportStatusBox"), "Create a project first before exporting a ZIP bundle.");
+        statusEl.className = "notice warn";
+        showBox(statusEl, "Create a project and upload a video first before exporting a ZIP.");
         return;
       }
       try {
-        setExportProgress(true, "Packaging real ZIP archive…", 35);
-        const encoder = new TextEncoder();
-        const selectedClips = proj.clips.filter(c => state.selectedClipIds[c.id]);
-        const exportClips = selectedClips.length ? selectedClips : proj.clips;
+        progressFn(true, "Collecting real video files for ZIP…", 25);
+        const entries = [];
+        const usedNames = new Set();
+        let videoCount = 0;
 
-        const manifest = {
-          app: "SK Clip AI Studio",
-          exportedAt: new Date().toISOString(),
-          project: proj.title,
-          aspectRatio: $("expRatio").value,
-          resolution: $("expResolution").value,
-          quality: $("expQuality").value,
-          requestedFormat: $("expFormat").value,
-          sourceLanguage: proj.sourceLang,
-          targetLanguage: proj.targetLang,
-          videoMeta: proj.videoMeta,
-          clips: exportClips,
-          captionStyle: proj.captionStyle,
-          note: "MP4/4K FFmpeg rendering runs when the Python FastAPI backend is connected."
-        };
-
-        const entries = [
-          { name: "project_manifest.json", data: encoder.encode(JSON.stringify(manifest, null, 2)) },
-          { name: "clips_plan.json", data: encoder.encode(JSON.stringify(exportClips, null, 2)) }
-        ];
-
-        if (proj.cues.length > 0) {
-          entries.push({ name: "captions.srt", data: encoder.encode(buildSrt(proj.cues)) });
-          entries.push({ name: "captions.vtt", data: encoder.encode(buildVtt(proj.cues)) });
-        }
-        if (proj.translation.targetText || proj.translation.sourceText) {
-          entries.push({ name: "translation_script.txt", data: encoder.encode(proj.translation.targetText || proj.translation.sourceText) });
-        }
-        if (proj.voiceOver.script) {
-          entries.push({ name: "voice_over_script.txt", data: encoder.encode(proj.voiceOver.script) });
-        }
-
-        // Include only recorded WebM clips (never recursively embed previous ZIP exports)
-        const usedNames = new Set(entries.map(e => e.name));
+        // 1. Add all real exported video/GIF blobs from this project session
+        const videoExts = /\.(mp4|m4v|mov|webm|mkv|avi|ogv|gif)$/i;
         for (const exp of state.exportedHistory) {
-          if (exp.format === "WEBM" && exp.projectId === proj.id && sessionRecordedBlobs[exp.id]) {
-            let entryName = `clips/${exp.filename}`;
+          if (exp.projectId === proj.id && exp.format !== "ZIP" && sessionRecordedBlobs[exp.id] && videoExts.test(exp.filename)) {
+            let entryName = `videos/${exp.filename}`;
             if (usedNames.has(entryName)) {
               const dot = entryName.lastIndexOf(".");
               const base = dot > -1 ? entryName.slice(0, dot) : entryName;
@@ -4942,12 +5580,37 @@
             usedNames.add(entryName);
             const buf = new Uint8Array(await sessionRecordedBlobs[exp.id].arrayBuffer());
             entries.push({ name: entryName, data: buf });
+            videoCount++;
           }
         }
 
-        setExportProgress(true, "Finalizing ZIP file…", 85);
+        // 2. If no clips exported yet, include the real uploaded original video so ZIP always has playable video
+        const media = getActiveSessionMedia();
+        if (videoCount === 0 && media && media.file) {
+          const safeName = String(media.name || "video.mp4").replace(/[\/\\:*?"<>|]+/g, "_");
+          const buf = new Uint8Array(await media.file.arrayBuffer());
+          entries.push({ name: `videos/${safeName}`, data: buf });
+          usedNames.add(`videos/${safeName}`);
+          videoCount++;
+        }
+
+        if (videoCount === 0) {
+          progressFn(false);
+          statusEl.className = "notice warn";
+          showBox(statusEl, "No video files ready yet! Upload a video or export at least one clip first. (ZIP downloads will never contain only code/JSON without video.)");
+          return;
+        }
+
+        // 3. Optionally include real subtitle files (.srt/.vtt) alongside videos
+        const encoder = new TextEncoder();
+        if (proj.cues && proj.cues.length > 0) {
+          entries.push({ name: "subtitles/captions.srt", data: encoder.encode(buildSrt(proj.cues)) });
+          entries.push({ name: "subtitles/captions.vtt", data: encoder.encode(buildVtt(proj.cues)) });
+        }
+
+        progressFn(true, `Packing ${videoCount} real video file(s) into ZIP…`, 80);
         const zipBlob = buildZipBlob(entries);
-        const filename = `${safeFileSlug(proj.title)}-sk-clip-bundle.zip`;
+        const filename = `${safeFileSlug(proj.title)}-videos.zip`;
         const expId = uid("exp");
         sessionRecordedBlobs[expId] = zipBlob;
 
@@ -4957,31 +5620,35 @@
           projectTitle: proj.title,
           filename,
           format: "ZIP",
-          resolution: $("expResolution").value,
+          mime: "application/zip",
+          resolution: opts.resolution || $("expResolution").value,
           size: zipBlob.size,
           createdAt: new Date().toISOString()
         });
         proj.status = "exported";
         saveState();
         triggerDownload(zipBlob, filename, "application/zip");
-        setExportProgress(false);
-        showBox($("exportStatusBox"), `Downloaded real ZIP bundle "${filename}" (${entries.length} files, ${fmtBytes(zipBlob.size)}).`);
+        progressFn(false);
+        statusEl.className = "notice success";
+        showBox(statusEl, `Downloaded ZIP with ${videoCount} real video file(s): "${filename}" (${fmtBytes(zipBlob.size)}).`);
         renderExportView();
-        toast("ZIP bundle downloaded!");
+        toast(`ZIP downloaded (${videoCount} video file${videoCount > 1 ? "s" : ""})!`);
       } catch (err) {
-        setExportProgress(false);
-        showBox($("exportStatusBox"), "Failed to build ZIP bundle: " + err.message);
+        progressFn(false);
+        statusEl.className = "notice error";
+        showBox(statusEl, "Failed to build ZIP: " + err.message);
       }
     }
 
     function renderExportView() {
       const proj = getActiveProject();
       if (proj) $("expRatio").value = proj.editor.aspectRatio || "9:16";
+      updateExportFormatUi("expFormat", "exportFormatSupportBadge", "exportFormatCompatBox");
 
       const clips = proj ? proj.clips : [];
       if (!clips.length) {
         $("exportClipSelection").innerHTML = `<div class="muted small" style="padding:10px;border:1px dashed var(--border);border-radius:10px;">
-          No clips yet — you can still download the original uploaded video or export a ZIP bundle with captions/settings.
+          No clips yet — you can still download the original uploaded video or export the full video in your chosen format &amp; resolution.
         </div>`;
       } else {
         $("exportClipSelection").innerHTML = clips.map(c => {
@@ -5021,7 +5688,10 @@
           btn.addEventListener("click", () => {
             const id = btn.getAttribute("data-redl");
             const exp = state.exportedHistory.find(x => x.id === id);
-            if (exp && sessionRecordedBlobs[id]) triggerDownload(sessionRecordedBlobs[id], exp.filename);
+            if (exp && sessionRecordedBlobs[id]) {
+              const mime = exp.mime || guessMimeFromFilename(exp.filename);
+              triggerDownload(sessionRecordedBlobs[id], exp.filename, mime);
+            }
           });
         });
       }
@@ -5063,6 +5733,7 @@
           if (res.ok) {
             const data = await res.json().catch(() => ({}));
             backendServices = data.services || {};
+            backendEncoders = data.encoders || null;
             box.className = "notice success";
             box.textContent = `Connected! Backend v${data.version || "?"} online.`;
             const labels = {
@@ -5616,11 +6287,35 @@
       });
 
       // Step 9 + header buttons
+      $("wsExpFormat").addEventListener("change", () => updateExportFormatUi("wsExpFormat", "wsExportFormatBadge", "wsExportFormatNote"));
       $("wsSaveProjectBtn").addEventListener("click", () => { saveState(); toast("Project saved locally."); });
       $("wsOneClickBtn").addEventListener("click", wsRunOneClickPipeline);
-      $("wsRenderMp4Btn").addEventListener("click", wsRunRenderMp4Backend);
+      $("wsRenderMp4Btn").addEventListener("click", () => {
+        const fmt = $("wsExpFormat").value;
+        if (getBackendBase() && fmt !== "original") {
+          wsRunRenderMp4Backend();
+        } else {
+          exportSelectedClipVideo({
+            format: fmt,
+            resolution: $("wsExpRes").value,
+            quality: $("wsExpQuality").value,
+            aspectRatio: getActiveProject()?.editor?.aspectRatio || "9:16",
+            progressFn: setWsExportProgress,
+            statusEl: $("wsExportResultBox"),
+            triggerBtn: $("wsRenderMp4Btn"),
+            preferBackend: false
+          });
+        }
+      });
       $("wsBrowserWebmBtn").addEventListener("click", exportSelectedClipWebm);
-      $("wsZipBundleBtn").addEventListener("click", exportProjectZip);
+      $("wsZipBundleBtn").addEventListener("click", () => exportProjectZip({
+        format: $("wsExpFormat").value,
+        resolution: $("wsExpRes").value,
+        quality: $("wsExpQuality").value,
+        progressFn: setWsExportProgress,
+        statusEl: $("wsExportResultBox")
+      }));
+      updateExportFormatUi("wsExpFormat", "wsExportFormatBadge", "wsExportFormatNote");
     }
 
     async function wsRunAnalyzeBackend() {
@@ -5751,35 +6446,44 @@
       }
     }
 
-    async function wsRunRenderMp4Backend() {
-      const box = $("wsExportResultBox");
+    async function wsRunRenderMp4Backend(opts = {}) {
+      const box = opts.statusEl || $("wsExportResultBox");
+      const progressFn = opts.progressFn || setWsExportProgress;
+      const fmtKey = opts.format || $("wsExpFormat").value || "mp4-h264";
+      const resolution = opts.resolution || $("wsExpRes").value || "720p";
+      const quality = opts.quality || $("wsExpQuality").value || "high";
       const base = getBackendBase();
       if (!base) {
         box.className = "notice warn";
-        showBox(box, "Backend not connected: MP4 FFmpeg rendering requires your FastAPI backend URL in Settings. Use WebM export or ZIP Bundle locally.");
+        showBox(box, "Backend not connected: server FFmpeg rendering requires your FastAPI backend URL in Settings. Choose WebM (VP9), WebM (VP8), GIF, or Original Format for instant browser export.");
         return { ok: false, error: "Backend not connected." };
       }
       const proj = wsEnsureProject();
-      if (!proj.clips.length) {
+      const targetClips = (() => {
+        const selected = proj.clips.filter(c => state.selectedClipIds[c.id]);
+        if (selected.length) return selected;
+        if (proj.clips.length) return proj.clips;
+        const m = getActiveSessionMedia();
+        if (m && m.duration > 0) return [{ id: "full", title: "Full Video", start: 0, end: m.duration, aspectRatio: proj.editor.aspectRatio, layoutMode: proj.editor.layoutMode }];
+        return [];
+      })();
+      if (!targetClips.length) {
         box.className = "notice warn";
-        showBox(box, "Add or generate at least one clip in Steps 2–3 before rendering MP4s.");
-        return { ok: false, error: "No clips to render." };
+        showBox(box, "Upload a video or add at least one clip in Steps 1–3 before exporting.");
+        return { ok: false, error: "No video or clips to render." };
       }
       try {
         const mid = await wsEnsureBackendMediaId(proj, box);
-        $("wsExportProgressWrap").classList.remove("hidden");
-        $("wsExportProgLabel").textContent = "Rendering MP4 clips via FFmpeg…";
-        $("wsExportProgPct").textContent = "55%";
-        $("wsExportProgFill").style.width = "55%";
+        progressFn(true, `Rendering ${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey} (${resolution}, ${quality}) via FFmpeg…`, 50);
         const origVol = proj.translation.origAudioMode === "mute" ? 0 : proj.translation.origAudioMode === "keep" ? 1 : (proj.translation.originalAudioMix / 100);
-        const selected = proj.clips.filter(c => state.selectedClipIds[c.id]);
-        const targetClips = selected.length ? selected : proj.clips;
         const res = await fetch(`${base}/api/v1/clips/render`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mediaId: mid,
-            resolution: $("wsExpRes").value,
+            format: fmtKey,
+            quality,
+            resolution,
             origVolume: origVol,
             dubAudioMediaId: proj.dubAudioMediaId || null,
             dubVolume: (proj.translation.voiceVolume || 100) / 100,
@@ -5801,17 +6505,15 @@
         proj.serverZipUrl = data.zipUrl ? `${base}${data.zipUrl}` : null;
         proj.status = "exported";
         saveState();
-        $("wsExportProgLabel").textContent = "MP4 render complete";
-        $("wsExportProgPct").textContent = "100%";
-        $("wsExportProgFill").style.width = "100%";
+        progressFn(true, "Export complete!", 100);
         box.className = "notice success";
-        showBox(box, `Rendered ${proj.serverExports.length} real MP4 clip(s) on server!`);
+        showBox(box, `Rendered ${proj.serverExports.length} real ${EXPORT_FORMAT_META[fmtKey]?.label || fmtKey} file(s)! Click below to download.`);
         wsRenderServerExports(proj);
         return { ok: true, count: proj.serverExports.length };
       } catch (err) {
-        $("wsExportProgressWrap").classList.add("hidden");
+        progressFn(false);
         box.className = "notice error";
-        showBox(box, `MP4 render failed: ${err.message}`);
+        showBox(box, `Video render failed: ${err.message}`);
         return { ok: false, error: err.message };
       }
     }
@@ -6030,10 +6732,14 @@
       const host = $("wsServerExportLinks");
       if (!proj?.serverExports?.length) { host.innerHTML = ""; return; }
       const safeHref = (u) => /^(https?:\/\/|\/)/i.test(String(u || "")) ? esc(u) : "#";
-      host.innerHTML = (proj.serverZipUrl ? `<a class="btn btn-sm btn-purple" href="${safeHref(proj.serverZipUrl)}" target="_blank" rel="noopener">Download Server ZIP (All MP4 Clips)</a>` : "") +
+      const fmtExtLabel = (name) => {
+        const m = String(name || "").match(/\.([a-z0-9]+)$/i);
+        return m ? m[1].toUpperCase() : "VIDEO";
+      };
+      host.innerHTML = (proj.serverZipUrl ? `<a class="btn btn-sm btn-secondary" href="${safeHref(proj.serverZipUrl)}" target="_blank" rel="noopener">Download Server ZIP (All Videos)</a>` : "") +
         proj.serverExports.map(c => `<div class="item-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
           <span><b>${esc(c.filename)}</b> <span class="muted small">(${fmtBytes(c.size || 0)})</span></span>
-          <a class="btn btn-sm btn-outline-cyan" href="${safeHref(c.fullUrl)}" target="_blank" rel="noopener">Download MP4</a>
+          <a class="btn btn-sm btn-primary" href="${safeHref(c.fullUrl)}" target="_blank" rel="noopener">Download ${esc(fmtExtLabel(c.filename))}</a>
         </div>`).join("");
     }
 
@@ -6095,10 +6801,47 @@
       }
     }
 
+    let scrollRevealObserver = null;
+
+    function initMotionEffects() {
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduceMotion || !("IntersectionObserver" in window)) return;
+      scrollRevealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in-view");
+            scrollRevealObserver.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px -24px 0px", threshold: 0.04 });
+    }
+
+    function revealActiveViewCards(viewId) {
+      const root = $(`view-${viewId}`);
+      if (!root) return;
+      const targets = root.querySelectorAll(".card, .ws-section, .hero-card");
+      if (!scrollRevealObserver) {
+        targets.forEach((el) => el.classList.add("in-view"));
+        return;
+      }
+      const vh = window.innerHeight || 800;
+      targets.forEach((el) => {
+        el.classList.add("reveal");
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh + 40 || rect.height === 0) {
+          el.classList.add("in-view");
+          scrollRevealObserver.unobserve(el);
+        } else if (!el.classList.contains("in-view")) {
+          scrollRevealObserver.observe(el);
+        }
+      });
+    }
+
     function init() {
       loadState();
       document.body.classList.toggle("glow-low", state.settings.neonGlow === false);
       document.body.classList.toggle("sidebar-collapsed", Boolean(state.settings.sidebarCollapsed));
+      initMotionEffects();
       buildNavigation();
       initUploadView();
       initWorkspaceView();

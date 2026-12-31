@@ -34,9 +34,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from media_engine import (
-    cut_clip_mp4,
+    FORMAT_SPECS,
+    available_encoders,
+    cut_clip_export,
     detect_energy_highlights,
     generate_thumbnail,
+    normalize_format,
     probe_media,
     run_cmd,
     safe_id,
@@ -155,6 +158,7 @@ def health() -> Dict[str, Any]:
             "deep_translator": has_pkg("deep_translator"),
             "gemini_translate": gemini_key_present,
         },
+        "encoders": available_encoders(),
     }
 
 
@@ -362,12 +366,30 @@ class ClipSpec(BaseModel):
 class RenderClipsRequest(BaseModel):
     mediaId: str
     resolution: str = "720p"
+    format: str = "mp4-h264"
+    quality: str = "high"
     origVolume: float = Field(default=1.0, ge=0.0, le=2.0)
     dubAudioMediaId: Optional[str] = None
     dubVolume: float = Field(default=1.0, ge=0.0, le=2.0)
     cues: List[Dict[str, Any]] = Field(default_factory=list)
     burnCaptions: bool = False
     clips: List[ClipSpec]
+
+
+def guess_export_mime(path: Path) -> str:
+    ext = path.suffix.lower()
+    return {
+        ".mp4": "video/mp4",
+        ".m4v": "video/mp4",
+        ".mov": "video/quicktime",
+        ".webm": "video/webm",
+        ".mkv": "video/x-matroska",
+        ".avi": "video/x-msvideo",
+        ".gif": "image/gif",
+        ".zip": "application/zip",
+        ".srt": "application/x-subrip",
+        ".vtt": "text/vtt",
+    }.get(ext, "application/octet-stream")
 
 
 @app.post("/api/v1/clips/render")
@@ -377,6 +399,16 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
     src = media_path(req.mediaId)
     info = probe_media(src)
     dub_path = media_path(req.dubAudioMediaId) if req.dubAudioMediaId else None
+    fmt_key = normalize_format(req.format)
+    spec = FORMAT_SPECS[fmt_key]
+    ext = src.suffix.lower() if fmt_key == "original" and src.suffix else spec["ext"]
+    if fmt_key != "original":
+        encs = available_encoders()
+        if not encs.get(spec["encoder"], False):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Encoder '{spec['encoder']}' for format '{fmt_key}' is not available on this server. Choose MP4 (H.264) or WebM (VP9).",
+            )
 
     job_id = f"job_{uuid.uuid4().hex[:10]}"
     job_dir = EXPORT_DIR / job_id
@@ -384,7 +416,7 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
     rendered = []
 
     for idx, clip in enumerate(req.clips, start=1):
-        out_name = f"{idx:02d}_{safe_id(clip.title, 'clip')}.mp4"
+        out_name = f"{idx:02d}_{safe_id(clip.title, 'clip')}{ext}"
         out_path = job_dir / out_name
         srt_path = None
         if req.burnCaptions and req.cues:
@@ -401,11 +433,13 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
                 srt_path = job_dir / f"{idx:02d}.srt"
                 write_srt_two_line(shifted, srt_path)
 
-        cut_clip_mp4(
+        cut_clip_export(
             src=src,
             dest=out_path,
             start_sec=clip.start,
             end_sec=clip.end,
+            export_format=fmt_key,
+            quality=req.quality,
             aspect_ratio=clip.aspectRatio,
             layout_mode=clip.layoutMode,
             resolution=req.resolution,
@@ -419,15 +453,18 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
             dub_volume=req.dubVolume,
             subtitle_srt=srt_path,
         )
+        mime_type = guess_export_mime(out_path)
         rendered.append({
             "clipId": clip.id or f"clip_{idx}",
             "title": clip.title,
             "filename": out_name,
+            "format": fmt_key,
+            "mimeType": mime_type,
             "size": out_path.stat().st_size,
             "downloadUrl": f"/api/v1/exports/{job_id}/{out_name}",
         })
 
-    zip_path = job_dir / "sk-clip-bundle.zip"
+    zip_path = job_dir / "sk-clip-videos.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
         for item in rendered:
             zf.write(job_dir / item["filename"], arcname=item["filename"])
@@ -438,8 +475,9 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
 
     return {
         "jobId": job_id,
+        "format": fmt_key,
         "clips": rendered,
-        "zipUrl": f"/api/v1/exports/{job_id}/sk-clip-bundle.zip",
+        "zipUrl": f"/api/v1/exports/{job_id}/sk-clip-videos.zip",
     }
 
 
@@ -449,7 +487,7 @@ def download_export(job_id: str, filename: str) -> FileResponse:
     target = (jdir / Path(filename).name).resolve()
     if not str(target).startswith(str(jdir)) or not target.exists():
         raise HTTPException(status_code=404, detail="Export file not found.")
-    return FileResponse(target, filename=target.name)
+    return FileResponse(target, media_type=guess_export_mime(target), filename=target.name)
 
 
 class TranslateRequest(BaseModel):

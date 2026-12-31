@@ -30,7 +30,24 @@ RES_SCALE_HEIGHT: Dict[str, int] = {
     "480p": 480,
     "720p": 720,
     "1080p": 1080,
+    "1440p": 1440,
+    "2160p": 2160,
     "4k": 2160,
+}
+
+FORMAT_SPECS: Dict[str, Dict[str, str]] = {
+    "mp4-h264": {"ext": ".mp4", "mime": "video/mp4", "encoder": "libx264"},
+    "mp4-h265": {"ext": ".mp4", "mime": "video/mp4", "encoder": "libx265"},
+    "webm-vp9": {"ext": ".webm", "mime": "video/webm", "encoder": "libvpx-vp9"},
+    "webm-vp8": {"ext": ".webm", "mime": "video/webm", "encoder": "libvpx"},
+    "gif": {"ext": ".gif", "mime": "image/gif", "encoder": "gif"},
+    "original": {"ext": "", "mime": "video/mp4", "encoder": "copy"},
+}
+
+QUALITY_CRF: Dict[str, Dict[str, str]] = {
+    "standard": {"h264": "26", "h265": "30", "vp9": "36", "vp8": "2M"},
+    "high": {"h264": "22", "h265": "26", "vp9": "31", "vp8": "5M"},
+    "studio": {"h264": "18", "h265": "22", "vp9": "24", "vp8": "10M"},
 }
 
 SAFE_ID_RE = re.compile(r"[^a-zA-Z0-9_-]+")
@@ -43,6 +60,31 @@ def safe_id(raw: str, fallback: str = "item") -> str:
 
 def tool_available(name: str) -> bool:
     return shutil.which(name) is not None
+
+
+def normalize_format(raw: str) -> str:
+    key = (raw or "mp4-h264").strip().lower().replace("_", "-")
+    if key == "mp4":
+        return "mp4-h264"
+    if key == "webm":
+        return "webm-vp9"
+    if key in FORMAT_SPECS:
+        return key
+    return "mp4-h264"
+
+
+def available_encoders() -> Dict[str, bool]:
+    if not tool_available("ffmpeg"):
+        return {"libx264": False, "libx265": False, "libvpx-vp9": False, "libvpx": False, "gif": False}
+    proc = run_cmd(["ffmpeg", "-hide_banner", "-encoders"], timeout=20)
+    out = proc.stdout or ""
+    return {
+        "libx264": " libx264 " in out,
+        "libx265": " libx265 " in out,
+        "libvpx-vp9": " libvpx-vp9 " in out,
+        "libvpx": re.search(r"\slibvpx\s", out) is not None,
+        "gif": re.search(r"\sgif\s", out) is not None,
+    }
 
 
 def run_cmd(args: List[str], timeout: int = 300) -> subprocess.CompletedProcess:
@@ -134,7 +176,7 @@ def compute_target_size(
     elif aspect_ratio == "original" and src_w > 0 and src_h > 0:
         base_h = RES_SCALE_HEIGHT.get(resolution, src_h)
         ratio = src_w / src_h
-        h = min(base_h, src_h) if resolution != "4k" else base_h
+        h = base_h if resolution in ("1440p", "2160p", "4k") else min(base_h, src_h)
         w = int(round(h * ratio))
     elif aspect_ratio == "custom":
         cw, ch = max(1, int(custom_w)), max(1, int(custom_h))
@@ -184,11 +226,13 @@ def build_layout_filter(w: int, h: int, layout_mode: str) -> str:
     )
 
 
-def cut_clip_mp4(
+def cut_clip_export(
     src: Path,
     dest: Path,
     start_sec: float,
     end_sec: float,
+    export_format: str = "mp4-h264",
+    quality: str = "high",
     aspect_ratio: str = "9:16",
     layout_mode: str = "fullscreen",
     resolution: str = "720p",
@@ -204,12 +248,63 @@ def cut_clip_mp4(
 ) -> None:
     if not tool_available("ffmpeg"):
         raise RuntimeError("ffmpeg is not installed on the server.")
+    fmt_key = normalize_format(export_format)
+    q = QUALITY_CRF.get((quality or "high").lower(), QUALITY_CRF["high"])
     start = max(0.0, float(start_sec))
     dur = max(0.4, float(end_sec) - start)
-    w, h = compute_target_size(aspect_ratio, resolution, src_w, src_h, custom_w, custom_h)
-    fc = build_layout_filter(w, h, layout_mode)
+    dest.parent.mkdir(parents=True, exist_ok=True)
 
+    # Original format stream-copy fast path when no visual/audio transforms are requested
+    has_edits = (
+        bool(dub_audio and dub_audio.exists())
+        or bool(subtitle_srt and subtitle_srt.exists())
+        or abs(float(speed or 1.0) - 1.0) > 0.01
+        or abs(float(orig_volume if orig_volume is not None else 1.0) - 1.0) > 0.01
+        or aspect_ratio != "original"
+        or resolution != "original"
+        or layout_mode != "fullscreen"
+    )
+    if fmt_key == "original" and not has_edits:
+        proc = run_cmd([
+            "ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}",
+            "-i", str(src), "-c", "copy", "-avoid_negative_ts", "make_zero",
+            str(dest),
+        ], timeout=600)
+        if proc.returncode == 0 and dest.exists() and dest.stat().st_size > 0:
+            return
+        # Fallback cleanly to H.264 re-encode if container doesn't allow stream copy
+        fmt_key = "mp4-h264"
+
+    w, h = compute_target_size(aspect_ratio, resolution, src_w, src_h, custom_w, custom_h)
     spd = max(0.5, min(2.0, float(speed or 1.0)))
+
+    # Animated GIF export via two-stage palettegen + paletteuse
+    if fmt_key == "gif":
+        gif_w = min(w, 640)
+        gif_w = max(2, gif_w - (gif_w % 2))
+        gif_h = max(2, int(round(gif_w * h / max(1, w))))
+        gif_h -= gif_h % 2
+        gif_fps = 12 if quality == "standard" else 15 if quality == "high" else 18
+        fc = build_layout_filter(gif_w, gif_h, layout_mode)
+        v_lbl = "[vout]"
+        if abs(spd - 1.0) > 0.01:
+            fc += f";[vout]setpts={1.0/spd:.4f}*PTS[vspd]"
+            v_lbl = "[vspd]"
+        if subtitle_srt and subtitle_srt.exists():
+            escaped = str(subtitle_srt).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+            fc += f";{v_lbl}subtitles='{escaped}':force_style='FontSize=16,Alignment=2,MarginV=18'[vsub]"
+            v_lbl = "[vsub]"
+        fc += f";{v_lbl}fps={gif_fps},split[ga][gb];[ga]palettegen=stats_mode=diff[gp];[gb][gp]paletteuse=dither=bayer[gout]"
+        proc = run_cmd([
+            "ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{min(dur, 30.0):.3f}",
+            "-i", str(src), "-filter_complex", fc, "-map", "[gout]", "-loop", "0",
+            str(dest),
+        ], timeout=600)
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stderr or "FFmpeg GIF export failed.")[-800:])
+        return
+
+    fc = build_layout_filter(w, h, layout_mode)
     video_label = "[vout]"
     if abs(spd - 1.0) > 0.01:
         fc += f";[vout]setpts={1.0/spd:.4f}*PTS[vspd]"
@@ -243,20 +338,66 @@ def cut_clip_mp4(
     else:
         audio_map = []
 
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    args += [
-        "-filter_complex", fc,
-        "-map", video_label,
-        *audio_map,
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "128k",
-        "-movflags", "+faststart",
-        str(dest),
-    ]
+    if fmt_key == "mp4-h265":
+        codec_args = [
+            "-c:v", "libx265", "-preset", "veryfast", "-crf", q["h265"],
+            "-tag:v", "hvc1", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+        ]
+    elif fmt_key == "webm-vp9":
+        codec_args = [
+            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", q["vp9"],
+            "-deadline", "realtime", "-cpu-used", "4", "-pix_fmt", "yuv420p",
+            "-c:a", "libopus", "-b:a", "128k",
+        ]
+    elif fmt_key == "webm-vp8":
+        codec_args = [
+            "-c:v", "libvpx", "-b:v", q["vp8"],
+            "-deadline", "realtime", "-cpu-used", "5", "-pix_fmt", "yuv420p",
+            "-c:a", "libvorbis", "-b:a", "128k",
+        ]
+    else:
+        # mp4-h264 (default & recommended)
+        codec_args = [
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", q["h264"],
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+        ]
+
+    args += ["-filter_complex", fc, "-map", video_label, *audio_map, *codec_args, str(dest)]
     proc = run_cmd(args, timeout=900)
     if proc.returncode != 0:
         raise RuntimeError((proc.stderr or "FFmpeg clip render failed.")[-800:])
+
+
+def cut_clip_mp4(
+    src: Path,
+    dest: Path,
+    start_sec: float,
+    end_sec: float,
+    aspect_ratio: str = "9:16",
+    layout_mode: str = "fullscreen",
+    resolution: str = "720p",
+    custom_w: int = 4,
+    custom_h: int = 5,
+    src_w: int = 0,
+    src_h: int = 0,
+    speed: float = 1.0,
+    dub_audio: Optional[Path] = None,
+    orig_volume: float = 1.0,
+    dub_volume: float = 1.0,
+    subtitle_srt: Optional[Path] = None,
+) -> None:
+    """Backward-compatible wrapper for H.264 MP4 rendering."""
+    cut_clip_export(
+        src=src, dest=dest, start_sec=start_sec, end_sec=end_sec,
+        export_format="mp4-h264", quality="high",
+        aspect_ratio=aspect_ratio, layout_mode=layout_mode,
+        resolution=resolution, custom_w=custom_w, custom_h=custom_h,
+        src_w=src_w, src_h=src_h, speed=speed,
+        dub_audio=dub_audio, orig_volume=orig_volume,
+        dub_volume=dub_volume, subtitle_srt=subtitle_srt,
+    )
 
 
 def wrap_two_lines(text: str, max_chars: int = 38) -> str:
