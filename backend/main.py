@@ -93,6 +93,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition", "Content-Type"],
 )
 
 
@@ -266,15 +267,21 @@ def transcode_media(media_id: str) -> Dict[str, Any]:
     src = media_path(media_id)
     new_id = f"{safe_id(media_id)}_h264"
     dest = MEDIA_DIR / f"{new_id}.mp4"
-    transcode_browser_mp4(src, dest)
+    try:
+        transcode_browser_mp4(src, dest)
+    except Exception as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail=f"FFmpeg H.264 conversion failed: {exc}") from exc
     info = probe_media(dest)
     thumb_path = MEDIA_DIR / f"{new_id}.jpg"
-    has_thumb = generate_thumbnail(dest, thumb_path, at_sec=1.0)
+    has_thumb = generate_thumbnail(dest, thumb_path, at_sec=min(1.0, max(0.0, info.get("duration", 0) * 0.1)))
     orig_meta = load_meta(media_id)
     meta = {
         "mediaId": new_id,
-        "originalName": f"{Path(orig_meta.get('originalName', src.name)).stem}_compatible.mp4",
+        "originalName": f"{Path(orig_meta.get('originalName', src.name)).stem}_h264.mp4",
         "extension": ".mp4",
+        "mimeType": "video/mp4",
+        "codecHint": f"{info.get('videoCodec', 'h264')} / {info.get('audioCodec') or 'none'}",
         "hasThumbnail": has_thumb,
         "fileUrl": f"/api/v1/media/{new_id}/file",
         "thumbnailUrl": f"/api/v1/media/{new_id}/thumbnail" if has_thumb else None,
@@ -284,10 +291,22 @@ def transcode_media(media_id: str) -> Dict[str, Any]:
     return meta
 
 
+@app.get("/api/v1/media/{media_id}/probe")
+def get_media_probe(media_id: str) -> Dict[str, Any]:
+    p = media_path(media_id)
+    info = probe_media(p) if tool_available("ffprobe") else {"size": p.stat().st_size}
+    return {"mediaId": safe_id(media_id), "filename": p.name, "mimeType": guess_export_mime(p), **info}
+
+
 @app.get("/api/v1/media/{media_id}/file")
 def get_media_file(media_id: str) -> FileResponse:
     p = media_path(media_id)
-    return FileResponse(p, filename=p.name)
+    return FileResponse(
+        p,
+        media_type=guess_export_mime(p),
+        filename=p.name,
+        content_disposition_type="inline",
+    )
 
 
 @app.get("/api/v1/media/{media_id}/thumbnail")
@@ -295,7 +314,7 @@ def get_media_thumbnail(media_id: str) -> FileResponse:
     p = MEDIA_DIR / f"{safe_id(media_id)}.jpg"
     if not p.exists():
         raise HTTPException(status_code=404, detail="Thumbnail not found.")
-    return FileResponse(p, media_type="image/jpeg")
+    return FileResponse(p, media_type="image/jpeg", content_disposition_type="inline")
 
 
 class AnalyzeRequest(BaseModel):
@@ -368,11 +387,14 @@ class RenderClipsRequest(BaseModel):
     resolution: str = "720p"
     format: str = "mp4-h264"
     quality: str = "high"
+    videoBitrateMbps: Optional[float] = Field(default=None, ge=0.5, le=50.0)
     origVolume: float = Field(default=1.0, ge=0.0, le=2.0)
     dubAudioMediaId: Optional[str] = None
     dubVolume: float = Field(default=1.0, ge=0.0, le=2.0)
     cues: List[Dict[str, Any]] = Field(default_factory=list)
     burnCaptions: bool = False
+    captionFontSize: int = Field(default=18, ge=12, le=42)
+    captionPosition: str = "bottom"
     clips: List[ClipSpec]
 
 
@@ -384,8 +406,12 @@ def guess_export_mime(path: Path) -> str:
         ".mov": "video/quicktime",
         ".webm": "video/webm",
         ".mkv": "video/x-matroska",
+        ".ogv": "video/ogg",
+        ".ogg": "video/ogg",
         ".avi": "video/x-msvideo",
         ".gif": "image/gif",
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
         ".zip": "application/zip",
         ".srt": "application/x-subrip",
         ".vtt": "text/vtt",
@@ -396,6 +422,8 @@ def guess_export_mime(path: Path) -> str:
 def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
     if not tool_available("ffmpeg"):
         raise HTTPException(status_code=503, detail="FFmpeg is not installed on the server.")
+    if not req.clips:
+        raise HTTPException(status_code=400, detail="Provide at least one clip to render.")
     src = media_path(req.mediaId)
     info = probe_media(src)
     dub_path = media_path(req.dubAudioMediaId) if req.dubAudioMediaId else None
@@ -416,6 +444,8 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
     rendered = []
 
     for idx, clip in enumerate(req.clips, start=1):
+        if clip.end <= clip.start:
+            raise HTTPException(status_code=400, detail=f"Clip '{clip.title}' has invalid range ({clip.start}s–{clip.end}s).")
         out_name = f"{idx:02d}_{safe_id(clip.title, 'clip')}{ext}"
         out_path = job_dir / out_name
         srt_path = None
@@ -433,26 +463,35 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
                 srt_path = job_dir / f"{idx:02d}.srt"
                 write_srt_two_line(shifted, srt_path)
 
-        cut_clip_export(
-            src=src,
-            dest=out_path,
-            start_sec=clip.start,
-            end_sec=clip.end,
-            export_format=fmt_key,
-            quality=req.quality,
-            aspect_ratio=clip.aspectRatio,
-            layout_mode=clip.layoutMode,
-            resolution=req.resolution,
-            custom_w=clip.customW,
-            custom_h=clip.customH,
-            src_w=info.get("width", 0),
-            src_h=info.get("height", 0),
-            speed=clip.speed,
-            dub_audio=dub_path,
-            orig_volume=req.origVolume,
-            dub_volume=req.dubVolume,
-            subtitle_srt=srt_path,
-        )
+        try:
+            cut_clip_export(
+                src=src,
+                dest=out_path,
+                start_sec=clip.start,
+                end_sec=clip.end,
+                export_format=fmt_key,
+                quality=req.quality,
+                aspect_ratio=clip.aspectRatio,
+                layout_mode=clip.layoutMode,
+                resolution=req.resolution,
+                custom_w=clip.customW,
+                custom_h=clip.customH,
+                src_w=info.get("width", 0),
+                src_h=info.get("height", 0),
+                speed=clip.speed,
+                dub_audio=dub_path,
+                orig_volume=req.origVolume,
+                dub_volume=req.dubVolume,
+                subtitle_srt=srt_path,
+                video_bitrate_mbps=req.videoBitrateMbps,
+                caption_font_size=req.captionFontSize,
+                caption_position=req.captionPosition,
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed rendering '{clip.title}': {exc}") from exc
+
+        if not out_path.exists() or out_path.stat().st_size == 0:
+            raise HTTPException(status_code=500, detail=f"Rendered file for '{clip.title}' was empty.")
         mime_type = guess_export_mime(out_path)
         rendered.append({
             "clipId": clip.id or f"clip_{idx}",
@@ -472,6 +511,11 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
             full_srt = job_dir / "captions.srt"
             write_srt_two_line(req.cues, full_srt)
             zf.write(full_srt, arcname="captions.srt")
+    # Verify archive integrity before returning URL
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        bad = zf.testzip()
+        if bad is not None:
+            raise HTTPException(status_code=500, detail=f"ZIP verification failed on entry: {bad}")
 
     return {
         "jobId": job_id,
@@ -481,13 +525,24 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
     }
 
 
+@app.post("/api/v1/export/zip")
+def export_zip(req: RenderClipsRequest) -> Dict[str, Any]:
+    """Alias that renders the selected clips into real videos and returns a verified ZIP bundle."""
+    return render_clips(req)
+
+
 @app.get("/api/v1/exports/{job_id}/{filename}")
 def download_export(job_id: str, filename: str) -> FileResponse:
     jdir = (EXPORT_DIR / safe_id(job_id)).resolve()
     target = (jdir / Path(filename).name).resolve()
     if not str(target).startswith(str(jdir)) or not target.exists():
         raise HTTPException(status_code=404, detail="Export file not found.")
-    return FileResponse(target, media_type=guess_export_mime(target), filename=target.name)
+    return FileResponse(
+        target,
+        media_type=guess_export_mime(target),
+        filename=target.name,
+        content_disposition_type="attachment",
+    )
 
 
 class TranslateRequest(BaseModel):

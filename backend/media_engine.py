@@ -152,13 +152,14 @@ def transcode_browser_mp4(src: Path, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     proc = run_cmd([
         "ffmpeg", "-y", "-i", str(src),
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "128k",
+        "-profile:v", "main", "-level", "4.0",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
         "-movflags", "+faststart",
         str(dest),
     ], timeout=900)
-    if proc.returncode != 0:
+    if proc.returncode != 0 or not dest.exists() or dest.stat().st_size == 0:
         raise RuntimeError((proc.stderr or "FFmpeg transcode failed.")[-600:])
 
 
@@ -226,6 +227,17 @@ def build_layout_filter(w: int, h: int, layout_mode: str) -> str:
     )
 
 
+def _escape_ffmpeg_sub_path(path: Path) -> str:
+    return (
+        str(path.resolve())
+        .replace("\\", "/")
+        .replace(":", "\\:")
+        .replace("'", "\\'")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+    )
+
+
 def cut_clip_export(
     src: Path,
     dest: Path,
@@ -245,6 +257,9 @@ def cut_clip_export(
     orig_volume: float = 1.0,
     dub_volume: float = 1.0,
     subtitle_srt: Optional[Path] = None,
+    video_bitrate_mbps: Optional[float] = None,
+    caption_font_size: int = 18,
+    caption_position: str = "bottom",
 ) -> None:
     if not tool_available("ffmpeg"):
         raise RuntimeError("ffmpeg is not installed on the server.")
@@ -263,6 +278,7 @@ def cut_clip_export(
         or aspect_ratio != "original"
         or resolution != "original"
         or layout_mode != "fullscreen"
+        or bool(video_bitrate_mbps)
     )
     if fmt_key == "original" and not has_edits:
         proc = run_cmd([
@@ -278,6 +294,9 @@ def cut_clip_export(
     w, h = compute_target_size(aspect_ratio, resolution, src_w, src_h, custom_w, custom_h)
     spd = max(0.5, min(2.0, float(speed or 1.0)))
 
+    align = 8 if caption_position == "top" else 5 if caption_position in ("center", "middle") else 2
+    sub_size = max(12, min(42, int(caption_font_size or 18)))
+
     # Animated GIF export via two-stage palettegen + paletteuse
     if fmt_key == "gif":
         gif_w = min(w, 640)
@@ -291,8 +310,8 @@ def cut_clip_export(
             fc += f";[vout]setpts={1.0/spd:.4f}*PTS[vspd]"
             v_lbl = "[vspd]"
         if subtitle_srt and subtitle_srt.exists():
-            escaped = str(subtitle_srt).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
-            fc += f";{v_lbl}subtitles='{escaped}':force_style='FontSize=16,Alignment=2,MarginV=18'[vsub]"
+            escaped = _escape_ffmpeg_sub_path(subtitle_srt)
+            fc += f";{v_lbl}subtitles='{escaped}':force_style='FontSize={max(12, sub_size - 2)},Alignment={align},MarginV=18'[vsub]"
             v_lbl = "[vsub]"
         fc += f";{v_lbl}fps={gif_fps},split[ga][gb];[ga]palettegen=stats_mode=diff[gp];[gb][gp]paletteuse=dither=bayer[gout]"
         proc = run_cmd([
@@ -300,7 +319,7 @@ def cut_clip_export(
             "-i", str(src), "-filter_complex", fc, "-map", "[gout]", "-loop", "0",
             str(dest),
         ], timeout=600)
-        if proc.returncode != 0:
+        if proc.returncode != 0 or not dest.exists() or dest.stat().st_size == 0:
             raise RuntimeError((proc.stderr or "FFmpeg GIF export failed.")[-800:])
         return
 
@@ -311,8 +330,8 @@ def cut_clip_export(
         video_label = "[vspd]"
 
     if subtitle_srt and subtitle_srt.exists():
-        escaped = str(subtitle_srt).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
-        fc += f";{video_label}subtitles='{escaped}':force_style='FontSize=18,Alignment=2,MarginV=28'[vsub]"
+        escaped = _escape_ffmpeg_sub_path(subtitle_srt)
+        fc += f";{video_label}subtitles='{escaped}':force_style='FontSize={sub_size},Alignment={align},MarginV=28'[vsub]"
         video_label = "[vsub]"
 
     args = ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(src)]
@@ -338,35 +357,41 @@ def cut_clip_export(
     else:
         audio_map = []
 
+    br_kbps = int(round(max(0.5, min(50.0, float(video_bitrate_mbps))) * 1000)) if video_bitrate_mbps else 0
+
     if fmt_key == "mp4-h265":
+        rate_args = ["-b:v", f"{br_kbps}k", "-maxrate", f"{int(br_kbps * 1.25)}k", "-bufsize", f"{br_kbps * 2}k"] if br_kbps else ["-crf", q["h265"]]
         codec_args = [
-            "-c:v", "libx265", "-preset", "veryfast", "-crf", q["h265"],
+            "-c:v", "libx265", "-preset", "veryfast", *rate_args,
             "-tag:v", "hvc1", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
         ]
     elif fmt_key == "webm-vp9":
+        rate_args = ["-b:v", f"{br_kbps}k"] if br_kbps else ["-b:v", "0", "-crf", q["vp9"]]
         codec_args = [
-            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", q["vp9"],
+            "-c:v", "libvpx-vp9", *rate_args,
             "-deadline", "realtime", "-cpu-used", "4", "-pix_fmt", "yuv420p",
             "-c:a", "libopus", "-b:a", "128k",
         ]
     elif fmt_key == "webm-vp8":
+        vb = f"{br_kbps}k" if br_kbps else q["vp8"]
         codec_args = [
-            "-c:v", "libvpx", "-b:v", q["vp8"],
+            "-c:v", "libvpx", "-b:v", vb,
             "-deadline", "realtime", "-cpu-used", "5", "-pix_fmt", "yuv420p",
             "-c:a", "libvorbis", "-b:a", "128k",
         ]
     else:
         # mp4-h264 (default & recommended)
+        rate_args = ["-b:v", f"{br_kbps}k", "-maxrate", f"{int(br_kbps * 1.25)}k", "-bufsize", f"{br_kbps * 2}k"] if br_kbps else ["-crf", q["h264"]]
         codec_args = [
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", q["h264"],
-            "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "veryfast", *rate_args,
+            "-profile:v", "main", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
         ]
 
     args += ["-filter_complex", fc, "-map", video_label, *audio_map, *codec_args, str(dest)]
     proc = run_cmd(args, timeout=900)
-    if proc.returncode != 0:
+    if proc.returncode != 0 or not dest.exists() or dest.stat().st_size == 0:
         raise RuntimeError((proc.stderr or "FFmpeg clip render failed.")[-800:])
 
 
@@ -441,10 +466,10 @@ def detect_energy_highlights(src: Path, clip_count: int, target_dur: float) -> L
     """
     info = probe_media(src)
     duration = info.get("duration") or 0.0
-    if duration <= 0.5:
+    if duration <= 0.4:
         return []
-    seg_dur = min(max(5.0, float(target_dur)), duration)
-    max_possible = max(1, int(duration // max(5.0, seg_dur * 0.6)))
+    seg_dur = min(max(1.0, float(target_dur)), duration)
+    max_possible = max(1, int(duration // max(1.0, seg_dur * 0.6)))
     count = max(1, min(int(clip_count), max_possible))
     if count == 1:
         return [{

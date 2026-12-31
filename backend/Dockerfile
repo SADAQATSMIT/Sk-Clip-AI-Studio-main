@@ -10,7 +10,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py .
+COPY main.py media_engine.py ./
 
 ENV PORT=8000 \
     SK_DATA_DIR=/app/data \
