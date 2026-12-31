@@ -257,6 +257,7 @@ def cut_clip_export(
     orig_volume: float = 1.0,
     dub_volume: float = 1.0,
     subtitle_srt: Optional[Path] = None,
+    subtitle_ass: Optional[Path] = None,
     video_bitrate_mbps: Optional[float] = None,
     caption_font_size: int = 18,
     caption_position: str = "bottom",
@@ -273,6 +274,7 @@ def cut_clip_export(
     has_edits = (
         bool(dub_audio and dub_audio.exists())
         or bool(subtitle_srt and subtitle_srt.exists())
+        or bool(subtitle_ass and subtitle_ass.exists())
         or abs(float(speed or 1.0) - 1.0) > 0.01
         or abs(float(orig_volume if orig_volume is not None else 1.0) - 1.0) > 0.01
         or aspect_ratio != "original"
@@ -309,7 +311,11 @@ def cut_clip_export(
         if abs(spd - 1.0) > 0.01:
             fc += f";[vout]setpts={1.0/spd:.4f}*PTS[vspd]"
             v_lbl = "[vspd]"
-        if subtitle_srt and subtitle_srt.exists():
+        if subtitle_ass and subtitle_ass.exists():
+            escaped = _escape_ffmpeg_sub_path(subtitle_ass)
+            fc += f";{v_lbl}ass='{escaped}'[vsub]"
+            v_lbl = "[vsub]"
+        elif subtitle_srt and subtitle_srt.exists():
             escaped = _escape_ffmpeg_sub_path(subtitle_srt)
             fc += f";{v_lbl}subtitles='{escaped}':force_style='FontSize={max(12, sub_size - 2)},Alignment={align},MarginV=18'[vsub]"
             v_lbl = "[vsub]"
@@ -329,7 +335,11 @@ def cut_clip_export(
         fc += f";[vout]setpts={1.0/spd:.4f}*PTS[vspd]"
         video_label = "[vspd]"
 
-    if subtitle_srt and subtitle_srt.exists():
+    if subtitle_ass and subtitle_ass.exists():
+        escaped = _escape_ffmpeg_sub_path(subtitle_ass)
+        fc += f";{video_label}ass='{escaped}'[vsub]"
+        video_label = "[vsub]"
+    elif subtitle_srt and subtitle_srt.exists():
         escaped = _escape_ffmpeg_sub_path(subtitle_srt)
         fc += f";{video_label}subtitles='{escaped}':force_style='FontSize={sub_size},Alignment={align},MarginV=28'[vsub]"
         video_label = "[vsub]"
@@ -457,6 +467,183 @@ def write_srt_two_line(cues: List[Dict[str, Any]], dest: Path, max_chars: int = 
         blocks.append(f"{idx}\n{fmt_srt_ts(start)} --> {fmt_srt_ts(end)}\n{txt}\n")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("\n".join(blocks), encoding="utf-8")
+
+
+def _hex_to_ass_color(hex_color: str, alpha_0_100: float = 100.0) -> str:
+    """Convert #RRGGBB + opacity (0=transparent, 100=opaque) into ASS &HAABBGGRR."""
+    raw = (hex_color or "#ffffff").strip().lstrip("#")
+    if len(raw) == 3:
+        raw = "".join(ch * 2 for ch in raw)
+    if len(raw) != 6 or not re.fullmatch(r"[0-9a-fA-F]{6}", raw):
+        raw = "ffffff"
+    rr, gg, bb = raw[0:2], raw[2:4], raw[4:6]
+    # ASS alpha: 00 = opaque, FF = fully transparent
+    op = max(0.0, min(100.0, float(alpha_0_100)))
+    aa = int(round((1.0 - op / 100.0) * 255))
+    return f"&H{aa:02X}{bb.upper()}{gg.upper()}{rr.upper()}"
+
+
+def _fmt_ass_ts(sec: float) -> str:
+    cs_total = max(0, int(round(float(sec) * 100)))
+    h = cs_total // 360_000
+    m = (cs_total % 360_000) // 6000
+    s = (cs_total % 6000) // 100
+    cs = cs_total % 100
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def _ass_escape_text(text: str) -> str:
+    return (text or "").replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N")
+
+
+def _pick_ass_font_name(css_font: str, has_rtl: bool) -> str:
+    low = (css_font or "").lower()
+    if "nastaliq" in low:
+        return "Noto Nastaliq Urdu"
+    if "naskh" in low or has_rtl:
+        return "Noto Naskh Arabic"
+    if "montserrat" in low:
+        return "Montserrat"
+    if "bebas" in low:
+        return "Bebas Neue"
+    if "anton" in low:
+        return "Anton"
+    if "oswald" in low:
+        return "Oswald"
+    if "roboto" in low:
+        return "Roboto"
+    if "inter" in low:
+        return "Inter"
+    if "poppins" in low:
+        return "Poppins"
+    return "DejaVu Sans"
+
+
+def _has_rtl(text: str) -> bool:
+    return bool(re.search(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]", text or ""))
+
+
+def write_ass_karaoke(
+    cues: List[Dict[str, Any]],
+    dest: Path,
+    play_w: int = 1080,
+    play_h: int = 1920,
+    style: Optional[Dict[str, Any]] = None,
+) -> None:
+    """Write a styled Advanced SubStation Alpha (.ass) file with word-level \\kf karaoke timing."""
+    st = style or {}
+    position = str(st.get("position") or "bottom").lower()
+    align_x = str(st.get("align") or "center").lower()
+    horiz_col = 1 if align_x == "left" else 3 if align_x == "right" else 2
+    if position == "top" or position == "top-center":
+        ass_align = horiz_col + 6  # 7, 8, 9
+    elif position in ("middle", "center"):
+        ass_align = horiz_col + 3  # 4, 5, 6
+    else:
+        ass_align = horiz_col      # 1, 2, 3
+
+    base_text = " ".join(str(c.get("text", "")) for c in cues)
+    rtl = _has_rtl(base_text) or str(st.get("language") or "") in ("Urdu", "Arabic", "Sindhi")
+    font_name = _pick_ass_font_name(str(st.get("font") or ""), rtl)
+
+    # Scale UI preview font size (12-48px in ~300px stage) proportionally to output resolution
+    raw_size = float(st.get("size") or 22)
+    scale_factor = max(1.0, min(play_w, play_h) / 340.0)
+    font_size = max(24, min(140, int(round(raw_size * scale_factor * 0.92))))
+
+    weight = int(str(st.get("weight") or "800")) if str(st.get("weight") or "800").isdigit() else 800
+    bold_flag = -1 if weight >= 600 else 0
+    italic_flag = -1 if bool(st.get("italic")) else 0
+
+    text_opacity = float(st.get("textOpacity", 100))
+    primary_hex = str(st.get("activeColor") or st.get("color") or "#4ade80")
+    secondary_hex = str(st.get("color") or "#ffffff")
+    outline_hex = str(st.get("outlineColor") or "#000000")
+    bg_transparent = bool(st.get("bgTransparent", False))
+    bg_opacity = 0.0 if bg_transparent else float(st.get("bgOpacity", 65))
+    bg_hex = str(st.get("bgColor") or "#050a18")
+
+    primary_col = _hex_to_ass_color(primary_hex, text_opacity)
+    secondary_col = _hex_to_ass_color(secondary_hex, text_opacity)
+    outline_col = _hex_to_ass_color(outline_hex, 100)
+    back_col = _hex_to_ass_color(bg_hex, bg_opacity)
+
+    outline_w = max(0.0, min(10.0, float(st.get("outlineWidth", 2.0)))) * max(1.0, scale_factor * 0.45)
+    shadow_on = bool(st.get("shadow", True))
+    shadow_dist = max(0.0, min(8.0, float(st.get("shadowDistance", 2.5)))) if shadow_on else 0.0
+    border_style = 3 if bg_opacity >= 10 else 1
+    letter_spacing = max(-2.0, min(10.0, float(st.get("letterSpacing", 0.0))))
+    angle = max(-45.0, min(45.0, float(st.get("rotation", 0.0))))
+    margin_v = int(round(play_h * (0.08 if position in ("top", "bottom") else 0.16 if position == "top-center" else 0.06)))
+    margin_lr = max(24, int(round(play_w * 0.06)))
+    encoding = 1  # UTF-8 / auto
+
+    header = "\n".join([
+        "[Script Info]",
+        "Title: SK Clip AI Studio Captions",
+        "ScriptType: v4.00+",
+        f"PlayResX: {play_w}",
+        f"PlayResY: {play_h}",
+        "WrapStyle: 0",
+        "ScaledBorderAndShadow: yes",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        f"Style: Default,{font_name},{font_size},{primary_col},{secondary_col},{outline_col},{back_col},{bold_flag},{italic_flag},0,0,100,100,{letter_spacing:.1f},{angle:.1f},{border_style},{outline_w:.1f},{shadow_dist:.1f},{ass_align},{margin_lr},{margin_lr},{margin_v},{encoding}",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ])
+
+    events: List[str] = []
+    use_karaoke = str(st.get("animation") or "highlight").lower() in ("highlight", "karaoke", "pop", "bounce", "scale", "typewriter")
+    custom_pos = position == "custom"
+    pos_x = int(round(play_w * (max(5.0, min(95.0, float(st.get("customX", 50)))) / 100.0)))
+    pos_y = int(round(play_h * (max(5.0, min(95.0, float(st.get("customY", 82)))) / 100.0)))
+    pos_tag = f"\\pos({pos_x},{pos_y})" if custom_pos else ""
+    anim_tag = ""
+    if str(st.get("animation") or "") == "fade":
+        anim_tag = "\\fad(180,140)"
+    elif str(st.get("animation") or "") in ("pop", "scale"):
+        anim_tag = "\\fscx85\\fscy85\\t(0,140,\\fscx100\\fscy100)"
+
+    override_prefix = f"{{{pos_tag}{anim_tag}}}" if (pos_tag or anim_tag) else ""
+
+    for cue in cues:
+        cs = max(0.0, float(cue.get("start", 0)))
+        ce = max(cs + 0.2, float(cue.get("end", cs + 2.0)))
+        raw_text = " ".join(str(cue.get("text", "")).split())
+        if not raw_text:
+            continue
+        words_meta = cue.get("words") or []
+        if use_karaoke and (words_meta or len(raw_text.split()) > 1):
+            parts: List[str] = []
+            if words_meta:
+                for w_item in words_meta:
+                    w_txt = str(w_item.get("word", "")).strip()
+                    if not w_txt:
+                        continue
+                    ws = float(w_item.get("start", cs))
+                    we = max(ws + 0.08, float(w_item.get("end", ws + 0.25)))
+                    dur_cs = max(5, int(round((we - ws) * 100)))
+                    w_color = w_item.get("color")
+                    col_tag = f"\\1c{_hex_to_ass_color(w_color, text_opacity)}" if w_color else ""
+                    parts.append(f"{{\\kf{dur_cs}{col_tag}}}{_ass_escape_text(w_txt)}")
+            else:
+                tokens = raw_text.split()
+                total_cs = max(20, int(round((ce - cs) * 100)))
+                per_cs = max(5, total_cs // max(1, len(tokens)))
+                for tok in tokens:
+                    parts.append(f"{{\\kf{per_cs}}}{_ass_escape_text(tok)}")
+            line_text = override_prefix + " ".join(parts)
+        else:
+            wrapped = wrap_two_lines(raw_text, max_chars=30 if rtl else 38)
+            line_text = override_prefix + _ass_escape_text(wrapped)
+        events.append(f"Dialogue: 0,{_fmt_ass_ts(cs)},{_fmt_ass_ts(ce)},Default,,0,0,0,,{line_text}")
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(header + "\n" + "\n".join(events) + "\n", encoding="utf-8")
+
 
 
 def detect_energy_highlights(src: Path, clip_count: int, target_dur: float) -> List[Dict[str, Any]]:

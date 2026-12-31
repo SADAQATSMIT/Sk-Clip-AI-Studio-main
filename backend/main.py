@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field
 from media_engine import (
     FORMAT_SPECS,
     available_encoders,
+    compute_target_size,
     cut_clip_export,
     detect_energy_highlights,
     generate_thumbnail,
@@ -45,6 +46,7 @@ from media_engine import (
     safe_id,
     tool_available,
     transcode_browser_mp4,
+    write_ass_karaoke,
     write_srt_two_line,
 )
 
@@ -55,7 +57,8 @@ MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 EXPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_UPLOAD_BYTES = int(os.getenv("SK_MAX_UPLOAD_MB", "500")) * 1024 * 1024
-ALLOWED_EXTS = {".mp4", ".mov", ".webm", ".m4v", ".mkv", ".ogv", ".ogg", ".avi", ".mp3", ".wav"}
+RETENTION_HOURS = max(1, int(os.getenv("SK_RETENTION_HOURS", "48")))
+ALLOWED_EXTS = {".mp4", ".mov", ".webm", ".m4v", ".mkv", ".ogv", ".ogg", ".avi", ".3gp", ".mp3", ".wav"}
 
 EDGE_TTS_VOICES: Dict[str, Dict[str, str]] = {
     "Urdu": {"male": "ur-PK-AsadNeural", "female": "ur-PK-UzmaNeural"},
@@ -142,6 +145,33 @@ def load_meta(media_id: str) -> Dict[str, Any]:
 def save_meta(media_id: str, meta: Dict[str, Any]) -> None:
     meta_file = MEDIA_DIR / f"{safe_id(media_id)}.json"
     meta_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+
+def cleanup_old_files(max_age_hours: int = RETENTION_HOURS) -> int:
+    """Remove expired temporary media & export folders older than max_age_hours."""
+    import time
+    cutoff = time.time() - max_age_hours * 3600
+    removed = 0
+    for item in list(MEDIA_DIR.iterdir()):
+        try:
+            if item.is_file() and item.stat().st_mtime < cutoff:
+                item.unlink(missing_ok=True)
+                removed += 1
+        except Exception:
+            pass
+    for item in list(EXPORT_DIR.iterdir()):
+        try:
+            if item.is_dir() and item.stat().st_mtime < cutoff:
+                shutil.rmtree(item, ignore_errors=True)
+                removed += 1
+        except Exception:
+            pass
+    return removed
+
+
+@app.on_event("startup")
+def _startup_cleanup() -> None:
+    cleanup_old_files()
 
 
 @app.get("/health")
@@ -317,6 +347,20 @@ def get_media_thumbnail(media_id: str) -> FileResponse:
     return FileResponse(p, media_type="image/jpeg", content_disposition_type="inline")
 
 
+@app.delete("/api/v1/media/{media_id}")
+def delete_media(media_id: str) -> Dict[str, Any]:
+    mid = safe_id(media_id, "")
+    if not mid:
+        raise HTTPException(status_code=400, detail="Invalid media ID.")
+    removed = 0
+    for p in list(MEDIA_DIR.glob(f"{mid}.*")):
+        p.unlink(missing_ok=True)
+        removed += 1
+    if removed == 0:
+        raise HTTPException(status_code=404, detail="Media file not found.")
+    return {"deleted": mid, "filesRemoved": removed}
+
+
 class AnalyzeRequest(BaseModel):
     mediaId: str
     clipCount: int = Field(default=5, ge=1, le=50)
@@ -393,8 +437,9 @@ class RenderClipsRequest(BaseModel):
     dubVolume: float = Field(default=1.0, ge=0.0, le=2.0)
     cues: List[Dict[str, Any]] = Field(default_factory=list)
     burnCaptions: bool = False
-    captionFontSize: int = Field(default=18, ge=12, le=42)
+    captionFontSize: int = Field(default=18, ge=12, le=48)
     captionPosition: str = "bottom"
+    captionStyle: Optional[Dict[str, Any]] = None
     clips: List[ClipSpec]
 
 
@@ -409,12 +454,14 @@ def guess_export_mime(path: Path) -> str:
         ".ogv": "video/ogg",
         ".ogg": "video/ogg",
         ".avi": "video/x-msvideo",
+        ".3gp": "video/3gpp",
         ".gif": "image/gif",
         ".mp3": "audio/mpeg",
         ".wav": "audio/wav",
         ".zip": "application/zip",
         ".srt": "application/x-subrip",
         ".vtt": "text/vtt",
+        ".ass": "text/x-ssa",
     }.get(ext, "application/octet-stream")
 
 
@@ -449,19 +496,40 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
         out_name = f"{idx:02d}_{safe_id(clip.title, 'clip')}{ext}"
         out_path = job_dir / out_name
         srt_path = None
+        ass_path = None
         if req.burnCaptions and req.cues:
             shifted = []
             for c in req.cues:
                 cs, ce = float(c.get("start", 0)), float(c.get("end", 0))
                 if ce > clip.start and cs < clip.end:
+                    shifted_words = []
+                    for w_item in (c.get("words") or []):
+                        ws = float(w_item.get("start", cs))
+                        we = float(w_item.get("end", ws + 0.2))
+                        if we > clip.start and ws < clip.end:
+                            shifted_words.append({
+                                "word": w_item.get("word", ""),
+                                "start": max(0.0, ws - clip.start),
+                                "end": min(clip.end - clip.start, we - clip.start),
+                                "color": w_item.get("color"),
+                            })
                     shifted.append({
                         "start": max(0.0, cs - clip.start),
                         "end": min(clip.end - clip.start, ce - clip.start),
                         "text": c.get("text", ""),
+                        "words": shifted_words,
                     })
             if shifted:
                 srt_path = job_dir / f"{idx:02d}.srt"
                 write_srt_two_line(shifted, srt_path)
+                if req.captionStyle is not None:
+                    tw, th = compute_target_size(
+                        clip.aspectRatio, req.resolution,
+                        info.get("width", 0), info.get("height", 0),
+                        clip.customW, clip.customH,
+                    )
+                    ass_path = job_dir / f"{idx:02d}.ass"
+                    write_ass_karaoke(shifted, ass_path, play_w=tw, play_h=th, style=req.captionStyle)
 
         try:
             cut_clip_export(
@@ -483,6 +551,7 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
                 orig_volume=req.origVolume,
                 dub_volume=req.dubVolume,
                 subtitle_srt=srt_path,
+                subtitle_ass=ass_path,
                 video_bitrate_mbps=req.videoBitrateMbps,
                 caption_font_size=req.captionFontSize,
                 caption_position=req.captionPosition,
@@ -589,6 +658,7 @@ class TtsRequest(BaseModel):
     language: str = "Urdu"
     gender: str = "male"
     rate: float = Field(default=1.0, ge=0.5, le=2.0)
+    pitch: float = Field(default=1.0, ge=0.5, le=1.5)
 
 
 @app.post("/api/v1/tts")
@@ -601,10 +671,12 @@ async def synthesize_tts(req: TtsRequest) -> Dict[str, Any]:
     voice = pair.get("female" if req.gender == "female" else "male", pair["male"])
     pct = int(round((req.rate - 1.0) * 100))
     rate_str = f"+{pct}%" if pct >= 0 else f"{pct}%"
+    pitch_hz = int(round((req.pitch - 1.0) * 60))
+    pitch_str = f"+{pitch_hz}Hz" if pitch_hz >= 0 else f"{pitch_hz}Hz"
 
     mid = f"tts_{uuid.uuid4().hex[:10]}"
     out_path = MEDIA_DIR / f"{mid}.mp3"
-    comm = edge_tts.Communicate(req.text, voice=voice, rate=rate_str)
+    comm = edge_tts.Communicate(req.text, voice=voice, rate=rate_str, pitch=pitch_str)
     await comm.save(str(out_path))
     return {
         "mediaId": mid,

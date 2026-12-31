@@ -7,7 +7,7 @@
   <meta name="description" content="SK Clip AI Studio — Complete all-in-one AI video clipping, translation, dubbing, caption studio, and editing workspace." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700;800&family=Montserrat:wght@600;800;900&family=Noto+Naskh+Arabic:wght@500;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Poppins:wght@500;700;800&family=Roboto:wght@500;700;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:ital,wght@0,500;0,700;0,800;1,600;1,800&family=Montserrat:ital,wght@0,600;0,800;0,900;1,700;1,900&family=Noto+Naskh+Arabic:wght@500;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,500;0,700;0,800;1,600&family=Poppins:ital,wght@0,500;0,700;0,800;0,900;1,600;1,800&family=Roboto:ital,wght@0,500;0,700;0,900;1,700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-void: #ffffff;
@@ -893,30 +893,30 @@
       pointer-events: none;
     }
 
-    /* Live Caption Overlay (strict max 2 lines, zero overflow) */
+    /* Live Caption Overlay (configurable max lines, zero overflow, RTL-safe) */
     .caption-overlay {
       position: absolute;
       z-index: 6;
-      max-width: 90%;
+      max-width: 92%;
       width: fit-content;
       padding: 6px 12px;
       border-radius: 8px;
       pointer-events: none;
-      line-height: 1.32;
+      line-height: 1.35;
       word-break: break-word;
       overflow-wrap: anywhere;
-      transform: translate(-50%, -50%);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      transform: translate(-50%, -50%) rotate(var(--cap-rot, 0deg));
+      transform-origin: center center;
       overflow: hidden;
-      text-overflow: ellipsis;
       box-sizing: border-box;
     }
+    .caption-overlay.caption-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+    .caption-overlay.caption-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .caption-overlay.caption-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
     .caption-overlay.caption-rtl {
       direction: rtl;
       unicode-bidi: isolate;
-      line-height: 1.65;
+      line-height: 1.72;
     }
     .caption-word-active {
       background: #22c55e;
@@ -1373,6 +1373,306 @@
       border-color: var(--parrot);
       background: var(--parrot-soft);
       color: #14532d;
+    }
+
+    /* Responsive Hardening for Redmi Note 10 (360px / 375px / 390px / 768px / desktop) */
+    .main-area, .content, .card, .card-black, .view, .ws-section, .stack, .grid > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .main-area {
+      overflow-x: clip;
+      padding-bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px) + 26px);
+    }
+    .aspect-frame {
+      margin: 0 auto;
+    }
+    .grid-colors {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 10px;
+    }
+    .grid-3-resp {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 480px) {
+      .grid-3-resp { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 680px) {
+      .grid-3-resp { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .content { padding: 12px 10px 24px; }
+      .card { padding: 14px 12px; }
+      .card-black { padding: 12px 10px; }
+      .hero-card { padding: 18px 14px; }
+      .btn {
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+        padding: 8px 12px;
+        max-width: 100%;
+      }
+      .row > .select, .row > .input { max-width: 100%; }
+      .topbar { padding: 0 10px; gap: 6px; }
+      .page-title-top { font-size: 14.5px; }
+      .kv-pill { max-width: 100%; overflow-wrap: anywhere; }
+      .section-head { gap: 8px; }
+    }
+
+    /* Professional Caption Studio Pro Controls */
+    .color-pair {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 4px 6px;
+      background: #ffffff;
+    }
+    .color-pair input[type="color"] {
+      width: 34px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      border-radius: 6px;
+    }
+    .color-hex-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      text-transform: uppercase;
+    }
+    .cap-draggable {
+      pointer-events: auto !important;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .cap-draggable:active { cursor: grabbing; }
+    .cap-drag-hint {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      z-index: 4;
+      font-size: 10px;
+      font-weight: 700;
+      color: #d1fae5;
+      background: rgba(15, 20, 25, 0.72);
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .cap-word {
+      display: inline-block;
+      margin: 0 2px;
+      padding: 0 3px;
+      border-radius: 5px;
+      transition: transform var(--cap-anim-dur, 180ms) cubic-bezier(0.22, 1, 0.36, 1),
+                  color var(--cap-anim-dur, 180ms) ease,
+                  background-color var(--cap-anim-dur, 180ms) ease,
+                  opacity var(--cap-anim-dur, 180ms) ease;
+    }
+    .cap-word.is-active {
+      background-color: var(--cap-hi-bg, transparent);
+      transform-origin: center bottom;
+    }
+    .cap-word.anim-word-pop.is-active { animation: capWordPop var(--cap-anim-dur, 220ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .cap-word.anim-word-bounce.is-active { animation: capWordBounce var(--cap-anim-dur, 320ms) ease both; }
+    .cap-word.anim-word-scale.is-active { transform: scale(1.16); }
+    .cap-word.anim-word-slide.is-active { animation: capWordSlide var(--cap-anim-dur, 220ms) ease both; }
+    .cap-word.anim-word-fade.is-active { animation: capFade var(--cap-anim-dur, 220ms) ease both; }
+    .cap-word.is-future-hidden { opacity: 0.08; }
+    @keyframes capWordPop {
+      0% { transform: scale(0.76); opacity: 0.4; }
+      65% { transform: scale(1.14); opacity: 1; }
+      100% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes capWordBounce {
+      0% { transform: translateY(0); }
+      45% { transform: translateY(-7px) scale(1.08); }
+      100% { transform: translateY(-1px) scale(1.04); }
+    }
+    @keyframes capWordSlide {
+      0% { transform: translateY(8px); opacity: 0.25; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .cap-anim-scale { animation: capScaleIn var(--cap-anim-dur, 280ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes capScaleIn {
+      0% { transform: translate(-50%, -50%) rotate(var(--cap-rot, 0deg)) scale(0.8); opacity: 0.35; }
+      100% { transform: translate(-50%, -50%) rotate(var(--cap-rot, 0deg)) scale(1); opacity: 1; }
+    }
+    .cap-anim-pop { animation: capPop var(--cap-anim-dur, 300ms) ease; }
+    .cap-anim-fade { animation: capFade var(--cap-anim-dur, 420ms) ease; }
+    .cap-anim-slide { animation: capSlide var(--cap-anim-dur, 320ms) ease; }
+    .cap-anim-bounce { animation: capBounce var(--cap-anim-dur, 900ms) ease-in-out infinite; }
+    .cap-gradient-text {
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    /* Visual Subtitle Timeline Strip & Word Timing Editor */
+    .cap-timeline-track {
+      position: relative;
+      height: 44px;
+      border-radius: 10px;
+      background: #111827;
+      border: 1px solid var(--border-strong);
+      overflow-x: auto;
+      overflow-y: hidden;
+      width: 100%;
+    }
+    .cap-timeline-inner {
+      position: relative;
+      height: 100%;
+      min-width: 100%;
+    }
+    .cap-tl-block {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      border-radius: 6px;
+      background: #16a34a;
+      color: #06130b;
+      border: 1px solid #86efac;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .cap-tl-block.active {
+      background: #4ade80;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.55);
+    }
+    .cap-tl-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #facc15;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .word-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .word-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .word-chip.active {
+      border-color: var(--parrot);
+      background: var(--parrot-soft);
+    }
+    .word-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+    .player-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .player-toolbar .select {
+      width: auto;
+      padding: 5px 8px;
+      font-size: 12px;
+      background: #111827;
+      color: #ffffff;
+      border-color: #374151;
+    }
+    .player-vol-range {
+      width: 78px;
+      max-width: 100%;
+      accent-color: #4ade80;
+    }
+    .preset-saved-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      padding: 2px 4px 2px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .preset-saved-chip button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 3px 6px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .preset-saved-chip .preset-del { color: #dc2626; }
+    .cap-tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .cap-tab-btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text-soft);
+      font-size: 12.5px;
+      font-weight: 700;
+      min-height: 36px;
+    }
+    .cap-tab-btn.active {
+      background: var(--parrot);
+      border-color: var(--parrot);
+      color: #06130b;
+    }
+    .cap-rtl-text {
+      direction: rtl;
+      unicode-bidi: isolate;
+      font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif;
+      line-height: 1.75;
     }
 
     /* Respect reduced-motion & keep mobile super smooth */
@@ -1962,13 +2262,17 @@
                       </select>
                     </div>
                   </div>
-                  <div class="grid grid-2">
+                  <div class="grid-3-resp">
                     <div class="field">
                       <label for="wsVoiceSpeed">Speed <span class="mono" id="wsVoiceSpeedVal">1.00x</span></label>
                       <input type="range" id="wsVoiceSpeed" min="0.5" max="2" step="0.05" value="1" />
                     </div>
                     <div class="field">
-                      <label for="wsVoiceVol">Translated Voice Volume <span class="mono" id="wsVoiceVolVal">100%</span></label>
+                      <label for="wsVoicePitch">Pitch <span class="mono" id="wsVoicePitchVal">1.00x</span></label>
+                      <input type="range" id="wsVoicePitch" min="0.5" max="1.5" step="0.05" value="1" />
+                    </div>
+                    <div class="field">
+                      <label for="wsVoiceVol">Translated Voice Vol <span class="mono" id="wsVoiceVolVal">100%</span></label>
                       <input type="range" id="wsVoiceVol" min="0" max="150" step="5" value="100" />
                     </div>
                   </div>
@@ -2006,10 +2310,10 @@
               <div class="notice warn hidden" id="wsStep6Notice"></div>
             </div>
 
-            <!-- STEP 7: Caption & Subtitle Studio (Max 2 Lines + Urdu RTL) -->
+            <!-- STEP 7: Caption & Subtitle Studio (Word-by-Word Karaoke + RTL) -->
             <div class="card stack ws-section" id="ws-step-7">
               <div class="ws-sec-head">
-                <h3 class="ws-sec-title"><span class="ws-sec-num">7</span>Caption &amp; Subtitle Studio <span class="muted small">(Max 2 Lines • RTL Ready)</span></h3>
+                <h3 class="ws-sec-title"><span class="ws-sec-num">7</span>Caption &amp; Subtitle Studio <span class="muted small">(Karaoke • RTL Ready)</span></h3>
                 <div class="row">
                   <button class="btn btn-sm btn-outline-cyan" id="wsDownloadSrtBtn">.SRT</button>
                   <button class="btn btn-sm btn-outline-cyan" id="wsDownloadVttBtn">.VTT</button>
@@ -2023,38 +2327,44 @@
                       <select class="select" id="wsCaptionLang"></select>
                     </div>
                     <div class="field">
-                      <label for="wsCapStyleMode">Caption Style / Animation</label>
+                      <label for="wsCapStyleMode">Caption Template</label>
                       <select class="select" id="wsCapStyleMode">
+                        <option value="viral-green">Viral Green Highlight</option>
+                        <option value="white-green-karaoke">White &amp; Green Karaoke</option>
                         <option value="bold-yellow">Bold Yellow Social</option>
-                        <option value="white-outline">Clean White Outline</option>
-                        <option value="karaoke">Karaoke Sweep</option>
-                        <option value="word-highlight">Word-by-Word Highlight</option>
-                        <option value="keywords">Highlighted Keywords</option>
-                        <option value="social">Modern Neon Pill</option>
+                        <option value="mrbeast">MrBeast Inspired</option>
+                        <option value="clean-white">Clean White Subtitle</option>
+                        <option value="podcast">Podcast Captions</option>
+                        <option value="cinematic">Cinematic Subtitle</option>
+                        <option value="gaming">Gaming Captions</option>
+                        <option value="minimal-pro">Minimal Professional</option>
+                        <option value="custom">Custom Template</option>
                       </select>
                     </div>
                   </div>
                   <div class="field">
-                    <label>Professional Font Library (click to apply &amp; preview)</label>
+                    <label>Professional Font Library (10 Fonts • Urdu / Arabic / Sindhi RTL)</label>
                     <div class="font-grid" id="wsFontGrid"></div>
                   </div>
-                  <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
+                  <div class="grid-3-resp">
                     <div class="field">
                       <label for="wsCapPos">Position</label>
                       <select class="select" id="wsCapPos">
                         <option value="top">Top</option>
+                        <option value="top-center">Top Center</option>
                         <option value="middle">Center</option>
                         <option value="bottom" selected>Bottom</option>
-                        <option value="custom">Custom</option>
+                        <option value="custom">Custom (Drag)</option>
                       </select>
                     </div>
                     <div class="field">
                       <label for="wsCapSize">Size <span class="mono" id="wsCapSizeVal">20px</span></label>
-                      <input type="range" id="wsCapSize" min="12" max="38" value="20" />
+                      <input type="range" id="wsCapSize" min="12" max="44" value="20" />
                     </div>
                     <div class="field">
                       <label for="wsCapWeight">Weight</label>
                       <select class="select" id="wsCapWeight">
+                        <option value="400">Regular</option>
                         <option value="500">Medium</option>
                         <option value="700">Bold</option>
                         <option value="800" selected>Extra Bold</option>
@@ -2062,33 +2372,35 @@
                       </select>
                     </div>
                   </div>
-                  <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
-                    <div class="field"><label for="wsCapColor">Text</label><input type="color" id="wsCapColor" value="#facc15" /></div>
+                  <div class="grid-colors">
+                    <div class="field"><label for="wsCapColor">Main Text</label><input type="color" id="wsCapColor" value="#ffffff" /></div>
+                    <div class="field"><label for="wsCapActiveColor">Active Word</label><input type="color" id="wsCapActiveColor" value="#4ade80" /></div>
                     <div class="field"><label for="wsCapBg">Background</label><input type="color" id="wsCapBg" value="#050a18" /></div>
                     <div class="field"><label for="wsCapOutline">Outline</label><input type="color" id="wsCapOutline" value="#000000" /></div>
                   </div>
                   <div class="row">
                     <label class="row" style="font-size:13px;cursor:pointer;">
                       <input type="checkbox" id="wsCapDisableEffects" />
-                      <span>Disable font effects (clean text only)</span>
+                      <span>Clean text only</span>
                     </label>
                     <label class="row" style="font-size:13px;cursor:pointer;">
-                      <input type="checkbox" id="wsCapTwoLine" checked disabled />
-                      <span>Max 2 lines enforced</span>
+                      <input type="checkbox" id="wsCapTwoLine" checked />
+                      <span>Max 2 lines</span>
                     </label>
+                    <button class="btn btn-sm btn-outline-cyan" id="wsCapPreviewAnimBtn" type="button">Preview Word Anim</button>
                   </div>
                 </div>
                 <div class="stack">
                   <div class="field">
-                    <label for="wsCapSampleInput">Live Caption Text Preview (auto-wraps to ≤ 2 lines)</label>
-                    <input class="input" id="wsCapSampleInput" placeholder="Try English or Urdu text..." />
+                    <label for="wsCapSampleInput">Live Caption Text Preview (EN / Urdu / Sindhi / Arabic)</label>
+                    <input class="input" id="wsCapSampleInput" placeholder="Try English, اردو, or سنڌي text..." />
                   </div>
-                  <div class="card-black" style="min-height:110px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(34,197,94,0.22),#0f1419);border-color:#1f2937;">
-                    <div class="caption-overlay" id="wsMiniCapPreview" style="position:relative;left:auto;top:auto;transform:none;">Sample 2-line caption preview</div>
+                  <div class="card-black" style="min-height:130px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(34,197,94,0.22),#0f1419);border-color:#1f2937;">
+                    <div class="caption-overlay" id="wsMiniCapPreview" style="position:relative;left:auto;top:auto;transform:none;">Sample animated caption</div>
                   </div>
                   <div class="row-between">
                     <span class="muted small">Subtitle Cues: <b id="wsCueCount">0</b></span>
-                    <button class="btn btn-sm" data-nav="captions">Open Full Cue Editor</button>
+                    <button class="btn btn-sm btn-primary" data-nav="captions">Open Pro Caption Studio</button>
                   </div>
                 </div>
               </div>
@@ -2098,18 +2410,18 @@
             <div class="card stack ws-section" id="ws-step-8">
               <div class="ws-sec-head">
                 <h3 class="ws-sec-title"><span class="ws-sec-num">8</span>Final Video Preview</h3>
-                <div class="row">
-                  <select class="select" id="wsPreviewClipSelect" style="width:auto;min-width:170px;padding:7px 10px;font-size:13px;"></select>
+                <div class="row" style="flex:1;justify-content:flex-end;min-width:0;">
+                  <select class="select" id="wsPreviewClipSelect" style="width:auto;min-width:0;max-width:100%;flex:0 1 220px;padding:7px 10px;font-size:13px;"></select>
                   <button class="btn btn-sm btn-primary" id="wsPreviewPlayBtn">Play</button>
                 </div>
               </div>
               <div class="stage-wrap">
                 <div class="aspect-frame" id="wsFinalFrame" style="aspect-ratio:9 / 16;">
                   <video id="wsFinalBgBlur" class="aspect-bg-blur hidden" muted playsinline loop></video>
-                  <video id="wsFinalVideo" class="aspect-video-main hidden" controls playsinline></video>
+                  <video id="wsFinalVideo" class="aspect-video-main hidden" playsinline></video>
                   <div class="aspect-empty" id="wsFinalEmpty">
                     <strong>Upload a video in Step 1 to see final playback</strong>
-                    <span class="small">Live format, layout &amp; 2-line caption overlay preview are active.</span>
+                    <span class="small">Live format, layout &amp; animated word-by-word caption overlay are active.</span>
                   </div>
                   <div class="split-overlay hidden" id="wsFinalSplitOverlay">
                     <div class="split-half" id="wsFinalSplitTop">Facecam / Top</div>
@@ -2119,7 +2431,21 @@
                   <div class="ratio-badge-tl" id="wsFinalBadge">9:16 • Full-screen</div>
                   <div class="caption-overlay" id="wsFinalCaptionOverlay">Final preview caption</div>
                 </div>
-                <input type="range" id="wsFinalSeek" min="0" max="100" step="0.1" value="0" aria-label="Final preview seek bar" />
+                <input type="range" id="wsFinalSeek" min="0" max="100" step="0.1" value="0" aria-label="Final preview seek bar" style="width:100%;" />
+                <div class="player-toolbar">
+                  <button class="btn btn-sm btn-primary" id="wsFinalReplayBtn" type="button" title="Replay selected clip">Replay</button>
+                  <button class="btn btn-sm" id="wsFinalMuteBtn" type="button" style="background:#111827;color:#fff;border-color:#374151;">Mute</button>
+                  <input type="range" class="player-vol-range" id="wsFinalVolRange" min="0" max="1" step="0.05" value="1" aria-label="Preview volume" />
+                  <select class="select" id="wsFinalSpeedSelect" aria-label="Playback speed">
+                    <option value="0.5">0.5x</option>
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2.0x</option>
+                  </select>
+                  <button class="btn btn-sm" id="wsFinalFullscreenBtn" type="button" style="margin-left:auto;background:#111827;color:#4ade80;border-color:#22c55e;">Fullscreen</button>
+                </div>
                 <div class="row-between" style="width:100%;flex-wrap:wrap;gap:6px;">
                   <span class="kv-pill mono" id="wsFinalTime">00:00 / 00:00</span>
                   <span class="preview-source-pill" id="wsFinalSourcePill">Source: None</span>
@@ -2581,34 +2907,53 @@
           </div>
         </section>
 
-        <!-- 7. CAPTION STUDIO -->
+        <!-- 7. PROFESSIONAL CAPTION & SUBTITLE STUDIO -->
         <section class="view" id="view-captions">
           <div class="stack">
             <div class="section-head">
               <div>
-                <h2 class="view-title">Caption Studio</h2>
-                <div class="muted">Real-time caption styling preview + editable timestamped cue list + SRT / VTT downloads.</div>
+                <h2 class="view-title">Caption &amp; Subtitle Studio</h2>
+                <div class="muted">Word-by-word karaoke animations, full HEX color editor, RTL Urdu/Arabic/Sindhi fonts, drag-to-position &amp; word timing editor.</div>
               </div>
               <div class="row">
                 <button class="btn btn-sm btn-outline-cyan" id="downloadSrtBtn">Download .SRT</button>
                 <button class="btn btn-sm btn-outline-cyan" id="downloadVttBtn">Download .VTT</button>
+                <button class="btn btn-sm btn-primary" id="saveCaptionStyleBtn">Save Style</button>
               </div>
             </div>
 
             <div class="grid grid-editor">
-              <!-- Preview Stage + Cues -->
+              <!-- LEFT: Live Stage + Timeline + Cues + Word Timing Editor -->
               <div class="stack">
-                <div class="stage-wrap" style="min-height:260px;">
+                <div class="stage-wrap" style="min-height:290px;">
                   <div class="aspect-frame vertical-cap" id="captionPreviewFrame" style="aspect-ratio: 9 / 16;">
-                    <video id="captionVideoEl" class="aspect-video-main hidden" playsinline muted controls></video>
-                    <div class="aspect-empty" id="captionEmptyBg" style="background:radial-gradient(circle at 50% 40%, rgba(34,197,94,0.24), #0f1419);width:100%;height:100%;justify-content:center;color:#e5e7eb;">
-                      <span style="opacity:0.75;">Live Caption Preview Stage</span>
+                    <video id="captionVideoEl" class="aspect-video-main hidden" playsinline></video>
+                    <div class="aspect-empty" id="captionEmptyBg" style="background:radial-gradient(circle at 50% 40%, rgba(34,197,94,0.28), #0f1419);width:100%;height:100%;justify-content:center;color:#e5e7eb;">
+                      <strong style="color:#4ade80;">Live Animated Stage</strong>
+                      <span class="small" style="opacity:0.8;">Tap Preview Animation below or upload a video in Step 1.</span>
                     </div>
-                    <div class="caption-overlay" id="liveCaptionPreview">Create viral clips effortlessly with SK Clip AI</div>
+                    <div class="caption-overlay cap-draggable" id="liveCaptionPreview" role="button" aria-label="Drag caption to reposition">Create viral clips effortlessly with SK Clip AI</div>
+                    <div class="cap-drag-hint">Drag caption</div>
+                  </div>
+                  <div class="row" style="width:100%;justify-content:center;">
+                    <button class="btn btn-sm btn-primary" id="capPreviewPlayBtn" type="button">Play Word Animation</button>
+                    <button class="btn btn-sm" id="capPreviewResetBtn" type="button" style="background:#111827;color:#fff;border-color:#374151;">Reset Position</button>
+                    <span class="kv-pill mono" id="capPreviewTimePill" style="background:#111827;color:#4ade80;border-color:#374151;">00:00.0</span>
                   </div>
                   <div class="field" style="width:100%;">
-                    <label for="capSampleText">Preview Caption Text</label>
+                    <label for="capSampleText" style="color:#e5e7eb;">Live Preview Text (edit directly • EN / اردو / سنڌي / عربي)</label>
                     <input class="input" id="capSampleText" value="Create viral clips effortlessly with SK Clip AI" />
+                  </div>
+                </div>
+
+                <!-- Visual Subtitle Timeline -->
+                <div class="card stack">
+                  <div class="row-between">
+                    <h3 class="card-title" style="margin:0;">Subtitle Timeline</h3>
+                    <span class="muted small">Tap any block to edit words &amp; timing</span>
+                  </div>
+                  <div class="cap-timeline-track" id="capTimelineTrack">
+                    <div class="cap-timeline-inner" id="capTimelineInner"></div>
                   </div>
                 </div>
 
@@ -2616,7 +2961,7 @@
                 <div class="card stack">
                   <div class="row-between">
                     <h3 class="card-title" style="margin:0;">Subtitle Cues (<span id="cueCount">0</span>)</h3>
-                    <button class="btn btn-sm" id="autoTranscribeBtn">Auto-Transcribe (Backend)</button>
+                    <button class="btn btn-sm btn-secondary" id="autoTranscribeBtn">Auto-Transcribe (Whisper)</button>
                   </div>
                   <div class="grid grid-2">
                     <div class="field">
@@ -2629,118 +2974,256 @@
                     </div>
                   </div>
                   <div class="row">
-                    <input class="input grow" id="cueTextInput" placeholder="Enter subtitle line..." />
+                    <input class="input grow" id="cueTextInput" placeholder="Enter subtitle line (EN, اردو, سنڌي)..." />
                     <button class="btn btn-primary btn-sm" id="addCueBtn">Add Cue</button>
                   </div>
                   <div class="stack" id="cueListContainer"></div>
                 </div>
+
+                <!-- Word-Level Timing & Individual Word Color Editor -->
+                <div class="card stack" id="wordTimingCard">
+                  <div class="row-between">
+                    <h3 class="card-title" style="margin:0;">Word-Level Timing &amp; Color Editor</h3>
+                    <button class="btn btn-sm" id="wordAutoDistributeBtn" type="button">Even Timing</button>
+                  </div>
+                  <div class="muted small" id="wordEditorCueLabel">Select a cue above (or click a timeline block) to fine-tune individual word timings &amp; custom word colors.</div>
+                  <div class="word-chip-row" id="wordChipsHost"></div>
+                  <div class="grid-3-resp hidden" id="wordDetailWrap">
+                    <div class="field">
+                      <label for="wordTextEdit">Word</label>
+                      <input class="input" id="wordTextEdit" />
+                    </div>
+                    <div class="field">
+                      <label for="wordStartEdit">Start (s)</label>
+                      <input class="input mono" type="number" step="0.05" min="0" id="wordStartEdit" />
+                    </div>
+                    <div class="field">
+                      <label for="wordEndEdit">End (s)</label>
+                      <input class="input mono" type="number" step="0.05" min="0.05" id="wordEndEdit" />
+                    </div>
+                  </div>
+                  <div class="row hidden" id="wordColorRow">
+                    <div class="field" style="flex:1;min-width:140px;">
+                      <label for="wordCustomColor">Custom Word Color</label>
+                      <div class="color-pair">
+                        <input type="color" id="wordCustomColor" value="#4ade80" />
+                        <input type="text" class="color-hex-input" id="wordCustomColorHex" value="#4ADE80" maxlength="7" />
+                      </div>
+                    </div>
+                    <button class="btn btn-sm" id="wordColorResetBtn" type="button" style="margin-top:18px;">Use Default</button>
+                    <button class="btn btn-sm btn-primary" id="wordApplyBtn" type="button" style="margin-top:18px;">Apply Word</button>
+                  </div>
+                </div>
               </div>
 
-              <!-- Styling Controls -->
+              <!-- RIGHT: Tabbed Pro Styling Studio -->
               <div class="card stack">
-                <h3 class="card-title">Caption Style &amp; Controls</h3>
-                <div class="field">
-                  <label>Style Preset</label>
-                  <div class="chip-row" id="captionStyleChips"></div>
+                <div class="cap-tab-bar" role="tablist" aria-label="Caption Controls">
+                  <button class="cap-tab-btn active" type="button" data-cap-tab="templates">Templates</button>
+                  <button class="cap-tab-btn" type="button" data-cap-tab="colors">Colors</button>
+                  <button class="cap-tab-btn" type="button" data-cap-tab="appearance">Appearance</button>
+                  <button class="cap-tab-btn" type="button" data-cap-tab="animation">Animation</button>
                 </div>
 
-                <div class="grid grid-2">
+                <!-- TAB 1: TEMPLATES -->
+                <div class="stack" data-cap-panel="templates">
                   <div class="field">
-                    <label for="capPosition">Position</label>
-                    <select class="select" id="capPosition">
-                      <option value="top">Top</option>
-                      <option value="top-center">Top Center</option>
-                      <option value="middle">Middle</option>
-                      <option value="bottom" selected>Bottom</option>
-                      <option value="custom">Custom</option>
-                    </select>
+                    <label>10 Professional Editable Presets</label>
+                    <div class="chip-row" id="captionStyleChips"></div>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="field">
+                    <label for="customPresetNameInput">Save Your Own Preset</label>
+                    <div class="row">
+                      <input class="input grow" id="customPresetNameInput" maxlength="40" placeholder="e.g. My Viral Urdu Green" />
+                      <button class="btn btn-sm btn-primary" id="saveCustomPresetBtn" type="button">Save Preset</button>
+                    </div>
                   </div>
                   <div class="field">
-                    <label for="capFont">Font Family (Pro &amp; Urdu RTL)</label>
-                    <select class="select" id="capFont">
-                      <option value="Poppins, 'Segoe UI', sans-serif">Poppins</option>
-                      <option value="Montserrat, system-ui, sans-serif">Montserrat</option>
-                      <option value="'Plus Jakarta Sans', system-ui, sans-serif">Plus Jakarta Sans</option>
-                      <option value="'Space Grotesk', system-ui, sans-serif">Space Grotesk</option>
-                      <option value="'Bebas Neue', Impact, sans-serif">Bebas Neue</option>
-                      <option value="Inter, system-ui, sans-serif">Inter</option>
-                      <option value="Roboto, 'Segoe UI', sans-serif">Roboto</option>
-                      <option value="'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif">Noto Nastaliq Urdu (RTL)</option>
-                      <option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic (RTL)</option>
-                      <option value="Impact, 'Arial Black', sans-serif">Impact</option>
-                      <option value="Arial, sans-serif">Arial</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="grid grid-2 hidden" id="capCustomPosWrap">
-                  <div class="field">
-                    <label for="capPosX">Custom X <span class="mono" id="capPosXVal">50%</span></label>
-                    <input type="range" id="capPosX" min="15" max="85" value="50" />
+                    <label>Saved User Presets</label>
+                    <div class="chip-row" id="savedUserPresetsHost"></div>
                   </div>
                   <div class="field">
-                    <label for="capPosY">Custom Y <span class="mono" id="capPosYVal">80%</span></label>
-                    <input type="range" id="capPosY" min="12" max="90" value="80" />
+                    <label for="capLanguageSel">Caption Language &amp; RTL Mode</label>
+                    <div class="grid grid-2">
+                      <select class="select" id="capLanguageSel"></select>
+                      <select class="select" id="capRtlMode">
+                        <option value="auto" selected>Auto Detect RTL</option>
+                        <option value="rtl">Force RTL (Urdu/Arabic/Sindhi)</option>
+                        <option value="ltr">Force LTR</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
 
-                <div class="field">
-                  <label for="capFontSize">Font Size <span class="mono" id="capFontSizeVal">20px</span></label>
-                  <input type="range" id="capFontSize" min="12" max="42" value="20" />
-                </div>
-
-                <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
-                  <div class="field">
-                    <label for="capColor">Text</label>
-                    <input type="color" id="capColor" value="#ffffff" />
+                <!-- TAB 2: COLORS -->
+                <div class="stack hidden" data-cap-panel="colors">
+                  <div class="grid-colors">
+                    <div class="field">
+                      <label for="capColor">Main Text Fill</label>
+                      <div class="color-pair"><input type="color" id="capColor" value="#ffffff" /><input type="text" class="color-hex-input" id="capColorHex" value="#FFFFFF" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capActiveColor">Active Word</label>
+                      <div class="color-pair"><input type="color" id="capActiveColor" value="#4ade80" /><input type="text" class="color-hex-input" id="capActiveColorHex" value="#4ADE80" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capSecondaryColor">Spoken / Upcoming</label>
+                      <div class="color-pair"><input type="color" id="capSecondaryColor" value="#d1d5db" /><input type="text" class="color-hex-input" id="capSecondaryColorHex" value="#D1D5DB" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capHighlightBoxColor">Highlight Box</label>
+                      <div class="color-pair"><input type="color" id="capHighlightBoxColor" value="#16a34a" /><input type="text" class="color-hex-input" id="capHighlightBoxColorHex" value="#16A34A" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capBgColor">Background</label>
+                      <div class="color-pair"><input type="color" id="capBgColor" value="#050a18" /><input type="text" class="color-hex-input" id="capBgColorHex" value="#050A18" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capOutlineColor">Outline / Stroke</label>
+                      <div class="color-pair"><input type="color" id="capOutlineColor" value="#000000" /><input type="text" class="color-hex-input" id="capOutlineColorHex" value="#000000" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capShadowColor">Shadow Color</label>
+                      <div class="color-pair"><input type="color" id="capShadowColor" value="#000000" /><input type="text" class="color-hex-input" id="capShadowColorHex" value="#000000" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capGradStart">Gradient Start</label>
+                      <div class="color-pair"><input type="color" id="capGradStart" value="#4ade80" /><input type="text" class="color-hex-input" id="capGradStartHex" value="#4ADE80" maxlength="7" /></div>
+                    </div>
+                    <div class="field">
+                      <label for="capGradEnd">Gradient End</label>
+                      <div class="color-pair"><input type="color" id="capGradEnd" value="#ffffff" /><input type="text" class="color-hex-input" id="capGradEndHex" value="#FFFFFF" maxlength="7" /></div>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <label class="row" style="font-size:13px;cursor:pointer;"><input type="checkbox" id="capBgTransparent" /><span>Transparent Background</span></label>
+                    <label class="row" style="font-size:13px;cursor:pointer;"><input type="checkbox" id="capUseGradient" /><span>Gradient Text Fill</span></label>
+                    <label class="row" style="font-size:13px;cursor:pointer;"><input type="checkbox" id="capHighlightBoxOn" checked /><span>Active Word Box</span></label>
                   </div>
                   <div class="field">
-                    <label for="capBgColor">Bg</label>
-                    <input type="color" id="capBgColor" value="#050a18" />
-                  </div>
-                  <div class="field">
-                    <label for="capOutlineColor">Outline</label>
-                    <input type="color" id="capOutlineColor" value="#000000" />
+                    <label for="capBgOpacity">Background Opacity <span class="mono" id="capBgOpacityVal">70%</span></label>
+                    <input type="range" id="capBgOpacity" min="0" max="100" value="70" />
                   </div>
                 </div>
 
-                <div class="field">
-                  <label for="capBgOpacity">Background Opacity <span class="mono" id="capBgOpacityVal">70%</span></label>
-                  <input type="range" id="capBgOpacity" min="0" max="100" value="70" />
-                </div>
-
-                <div class="field">
-                  <label for="capOutlineWidth">Outline Width <span class="mono" id="capOutlineWidthVal">1px</span></label>
-                  <input type="range" id="capOutlineWidth" min="0" max="4" step="0.5" value="1" />
-                </div>
-
-                <div class="grid grid-2">
-                  <div class="field">
-                    <label for="capAnimation">Animation</label>
-                    <select class="select" id="capAnimation">
-                      <option value="none">None</option>
-                      <option value="pop">Pop</option>
-                      <option value="fade">Fade</option>
-                      <option value="slide">Slide Up</option>
-                      <option value="bounce">Bounce</option>
-                    </select>
+                <!-- TAB 3: APPEARANCE -->
+                <div class="stack hidden" data-cap-panel="appearance">
+                  <div class="grid grid-2">
+                    <div class="field">
+                      <label for="capFont">Font Family (10 Pro &amp; RTL)</label>
+                      <select class="select" id="capFont">
+                        <option value="Poppins, 'Segoe UI', sans-serif">Poppins</option>
+                        <option value="Montserrat, system-ui, sans-serif">Montserrat</option>
+                        <option value="Inter, system-ui, sans-serif">Inter</option>
+                        <option value="Roboto, 'Segoe UI', sans-serif">Roboto</option>
+                        <option value="'Bebas Neue', Impact, sans-serif">Bebas Neue</option>
+                        <option value="Anton, Impact, sans-serif">Anton</option>
+                        <option value="Oswald, system-ui, sans-serif">Oswald</option>
+                        <option value="'Plus Jakarta Sans', system-ui, sans-serif">Plus Jakarta Sans</option>
+                        <option value="'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif">Noto Nastaliq Urdu (RTL)</option>
+                        <option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic (RTL)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="capPosition">Position</label>
+                      <select class="select" id="capPosition">
+                        <option value="top">Top</option>
+                        <option value="top-center">Top Center</option>
+                        <option value="middle">Middle</option>
+                        <option value="bottom" selected>Bottom</option>
+                        <option value="custom">Custom (Drag)</option>
+                      </select>
+                    </div>
                   </div>
-                  <div class="field">
-                    <label for="capAlign">Alignment</label>
-                    <select class="select" id="capAlign">
-                      <option value="left">Left</option>
-                      <option value="center" selected>Center</option>
-                      <option value="right">Right</option>
-                    </select>
+                  <div class="grid grid-2 hidden" id="capCustomPosWrap">
+                    <div class="field"><label for="capPosX">Custom X <span class="mono" id="capPosXVal">50%</span></label><input type="range" id="capPosX" min="10" max="90" value="50" /></div>
+                    <div class="field"><label for="capPosY">Custom Y <span class="mono" id="capPosYVal">82%</span></label><input type="range" id="capPosY" min="10" max="92" value="82" /></div>
+                  </div>
+                  <div class="grid-3-resp">
+                    <div class="field"><label for="capFontSize">Size <span class="mono" id="capFontSizeVal">22px</span></label><input type="range" id="capFontSize" min="12" max="48" value="22" /></div>
+                    <div class="field">
+                      <label for="capWeight">Weight</label>
+                      <select class="select" id="capWeight">
+                        <option value="400">Regular (400)</option>
+                        <option value="500">Medium (500)</option>
+                        <option value="600">SemiBold (600)</option>
+                        <option value="700">Bold (700)</option>
+                        <option value="800" selected>Extra Bold (800)</option>
+                        <option value="900">Black (900)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="capAlign">Alignment</label>
+                      <select class="select" id="capAlign">
+                        <option value="left">Left</option>
+                        <option value="center" selected>Center</option>
+                        <option value="right">Right</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <label class="row" style="font-size:13px;cursor:pointer;"><input type="checkbox" id="capItalic" /><span>Italic</span></label>
+                    <label class="row" style="font-size:13px;cursor:pointer;"><input type="checkbox" id="capShadow" checked /><span>Drop Shadow</span></label>
+                    <div class="field" style="flex:1;min-width:120px;">
+                      <label for="capMaxLines">Max Lines</label>
+                      <select class="select" id="capMaxLines" style="padding:6px 10px;">
+                        <option value="1">1 Line</option>
+                        <option value="2" selected>2 Lines (Default)</option>
+                        <option value="3">3 Lines</option>
+                        <option value="auto">Auto Wrap</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-2">
+                    <div class="field"><label for="capLetterSpacing">Letter Spacing <span class="mono" id="capLetterSpacingVal">0px</span></label><input type="range" id="capLetterSpacing" min="-2" max="8" step="0.5" value="0" /></div>
+                    <div class="field"><label for="capLineHeight">Line Spacing <span class="mono" id="capLineHeightVal">1.35</span></label><input type="range" id="capLineHeight" min="1" max="2.2" step="0.05" value="1.35" /></div>
+                    <div class="field"><label for="capRotation">Rotation <span class="mono" id="capRotationVal">0°</span></label><input type="range" id="capRotation" min="-45" max="45" step="1" value="0" /></div>
+                    <div class="field"><label for="capTextOpacity">Text Opacity <span class="mono" id="capTextOpacityVal">100%</span></label><input type="range" id="capTextOpacity" min="20" max="100" value="100" /></div>
+                    <div class="field"><label for="capOutlineWidth">Outline Width <span class="mono" id="capOutlineWidthVal">1.5px</span></label><input type="range" id="capOutlineWidth" min="0" max="6" step="0.5" value="1.5" /></div>
+                    <div class="field"><label for="capBgPadding">Bg Padding <span class="mono" id="capBgPaddingVal">8px</span></label><input type="range" id="capBgPadding" min="0" max="24" value="8" /></div>
+                    <div class="field"><label for="capBgRadius">Bg Corner Radius <span class="mono" id="capBgRadiusVal">8px</span></label><input type="range" id="capBgRadius" min="0" max="28" value="8" /></div>
+                    <div class="field"><label for="capShadowBlur">Shadow Blur <span class="mono" id="capShadowBlurVal">8px</span></label><input type="range" id="capShadowBlur" min="0" max="24" value="8" /></div>
+                    <div class="field"><label for="capShadowDist">Shadow Distance <span class="mono" id="capShadowDistVal">3px</span></label><input type="range" id="capShadowDist" min="0" max="16" value="3" /></div>
+                    <div class="field"><label for="capShadowAngle">Shadow Direction <span class="mono" id="capShadowAngleVal">90°</span></label><input type="range" id="capShadowAngle" min="0" max="360" step="15" value="90" /></div>
                   </div>
                 </div>
 
-                <label class="row" style="font-size:13px;cursor:pointer;">
-                  <input type="checkbox" id="capShadow" checked />
-                  <span>Enable Drop Shadow</span>
-                </label>
-
-                <button class="btn btn-primary btn-block" id="saveCaptionStyleBtn">Save Caption Settings to Project</button>
+                <!-- TAB 4: ANIMATION -->
+                <div class="stack hidden" data-cap-panel="animation">
+                  <div class="grid grid-2">
+                    <div class="field">
+                      <label for="capAnimation">Animation Style</label>
+                      <select class="select" id="capAnimation">
+                        <option value="none">None</option>
+                        <option value="highlight" selected>Word Highlight (Karaoke)</option>
+                        <option value="pop">Pop-Up</option>
+                        <option value="bounce">Bounce</option>
+                        <option value="scale">Scale</option>
+                        <option value="fade">Fade</option>
+                        <option value="slide">Slide Up</option>
+                        <option value="typewriter">Typewriter</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="capAnimScope">Animation Scope</label>
+                      <select class="select" id="capAnimScope">
+                        <option value="word" selected>Individual Word</option>
+                        <option value="sentence">Complete Sentence</option>
+                        <option value="both">Word + Sentence</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-2">
+                    <div class="field"><label for="capAnimSpeed">Speed <span class="mono" id="capAnimSpeedVal">1.0x</span></label><input type="range" id="capAnimSpeed" min="0.5" max="2.5" step="0.1" value="1.0" /></div>
+                    <div class="field"><label for="capAnimDuration">Duration <span class="mono" id="capAnimDurationVal">220ms</span></label><input type="range" id="capAnimDuration" min="80" max="900" step="20" value="220" /></div>
+                  </div>
+                  <label class="row" style="font-size:13px;cursor:pointer;">
+                    <input type="checkbox" id="capDisableEffects" />
+                    <span>Disable all caption effects (plain clean subtitles)</span>
+                  </label>
+                  <div class="notice">Tip: Word highlighting follows actual speech timings from your cues (or Whisper word timestamps when connected to your backend). Use the Word-Level Timing Editor on the left to adjust exact start/end times per word.</div>
+                </div>
               </div>
             </div>
           </div>
@@ -2979,11 +3462,16 @@
     const CLIP_DURATIONS = [15, 30, 45, 60, 90, "custom"];
 
     const CAPTION_PRESETS = [
-      { id: "bold-yellow", label: "Bold Yellow", color: "#facc15", bg: "#000000", bgOpacity: 0, outline: "#000000", outlineW: 2.5, shadow: true, font: "Impact, 'Arial Black', sans-serif", size: 22 },
-      { id: "white-outline", label: "White Outline", color: "#ffffff", bg: "#000000", bgOpacity: 0, outline: "#000000", outlineW: 2.5, shadow: true, font: "Arial, sans-serif", size: 20 },
-      { id: "karaoke", label: "Karaoke", color: "#ffffff", bg: "#050a18", bgOpacity: 65, outline: "#000000", outlineW: 1, shadow: true, font: "Montserrat, system-ui, sans-serif", size: 21 },
-      { id: "keywords", label: "Highlighted Keywords", color: "#f8fafc", bg: "#0b1226", bgOpacity: 82, outline: "#000000", outlineW: 0.5, shadow: true, font: "Poppins, 'Segoe UI', sans-serif", size: 19 },
-      { id: "social", label: "Modern Social", color: "#06130b", bg: "#22c55e", bgOpacity: 95, outline: "#000000", outlineW: 0, shadow: false, font: "Roboto, 'Segoe UI', sans-serif", size: 19 }
+      { id: "viral-green", label: "Viral Green Highlight", color: "#ffffff", activeColor: "#06130b", secondaryColor: "#d1d5db", highlightBoxColor: "#22c55e", highlightBoxOn: true, bg: "#050a18", bgOpacity: 55, bgTransparent: false, outline: "#000000", outlineW: 2, shadow: true, shadowColor: "#000000", shadowBlur: 10, shadowDistance: 3, font: "Poppins, 'Segoe UI', sans-serif", size: 22, weight: "800", animation: "pop", animScope: "word" },
+      { id: "white-green-karaoke", label: "White & Green Karaoke", color: "#ffffff", activeColor: "#4ade80", secondaryColor: "#9ca3af", highlightBoxColor: "#16a34a", highlightBoxOn: false, bg: "#000000", bgOpacity: 40, bgTransparent: false, outline: "#000000", outlineW: 2.5, shadow: true, shadowColor: "#000000", shadowBlur: 8, shadowDistance: 2, font: "Montserrat, system-ui, sans-serif", size: 22, weight: "900", animation: "highlight", animScope: "word" },
+      { id: "bold-yellow", label: "Bold Yellow Social", color: "#ffffff", activeColor: "#facc15", secondaryColor: "#f8fafc", highlightBoxColor: "#000000", highlightBoxOn: false, bg: "#000000", bgOpacity: 0, bgTransparent: true, outline: "#000000", outlineW: 3, shadow: true, shadowColor: "#000000", shadowBlur: 10, shadowDistance: 4, font: "Anton, Impact, sans-serif", size: 24, weight: "800", animation: "scale", animScope: "word" },
+      { id: "mrbeast", label: "MrBeast Inspired", color: "#ffffff", activeColor: "#facc15", secondaryColor: "#ffffff", highlightBoxColor: "#16a34a", highlightBoxOn: false, bg: "#000000", bgOpacity: 0, bgTransparent: true, outline: "#000000", outlineW: 4, shadow: true, shadowColor: "#000000", shadowBlur: 12, shadowDistance: 4, font: "'Bebas Neue', Impact, sans-serif", size: 28, weight: "900", animation: "bounce", animScope: "word" },
+      { id: "clean-white", label: "Clean White Subtitle", color: "#ffffff", activeColor: "#ffffff", secondaryColor: "#e5e7eb", highlightBoxColor: "#22c55e", highlightBoxOn: false, bg: "#000000", bgOpacity: 62, bgTransparent: false, outline: "#000000", outlineW: 0.5, shadow: true, shadowColor: "#000000", shadowBlur: 6, shadowDistance: 2, font: "Inter, system-ui, sans-serif", size: 19, weight: "600", animation: "fade", animScope: "sentence" },
+      { id: "podcast", label: "Podcast Captions", color: "#f8fafc", activeColor: "#4ade80", secondaryColor: "#cbd5e1", highlightBoxColor: "#14532d", highlightBoxOn: true, bg: "#0b1220", bgOpacity: 78, bgTransparent: false, outline: "#000000", outlineW: 1, shadow: true, shadowColor: "#000000", shadowBlur: 8, shadowDistance: 3, font: "'Plus Jakarta Sans', system-ui, sans-serif", size: 20, weight: "700", animation: "highlight", animScope: "word" },
+      { id: "cinematic", label: "Cinematic Subtitle", color: "#fef3c7", activeColor: "#ffffff", secondaryColor: "#d6d3d1", highlightBoxColor: "#000000", highlightBoxOn: false, bg: "#000000", bgOpacity: 0, bgTransparent: true, outline: "#000000", outlineW: 1.5, shadow: true, shadowColor: "#000000", shadowBlur: 14, shadowDistance: 3, font: "Oswald, system-ui, sans-serif", size: 22, weight: "500", animation: "fade", animScope: "sentence" },
+      { id: "gaming", label: "Gaming Captions", color: "#ffffff", activeColor: "#22c55e", secondaryColor: "#a3e635", highlightBoxColor: "#052e16", highlightBoxOn: true, bg: "#09090b", bgOpacity: 70, bgTransparent: false, outline: "#000000", outlineW: 3, shadow: true, shadowColor: "#16a34a", shadowBlur: 12, shadowDistance: 2, font: "Oswald, system-ui, sans-serif", size: 23, weight: "800", animation: "pop", animScope: "both" },
+      { id: "minimal-pro", label: "Minimal Professional", color: "#111827", activeColor: "#15803d", secondaryColor: "#4b5563", highlightBoxColor: "#dcfce7", highlightBoxOn: true, bg: "#ffffff", bgOpacity: 92, bgTransparent: false, outline: "#ffffff", outlineW: 0, shadow: true, shadowColor: "#000000", shadowBlur: 12, shadowDistance: 3, font: "Roboto, 'Segoe UI', sans-serif", size: 19, weight: "700", animation: "slide", animScope: "word" },
+      { id: "custom", label: "Custom Template", color: "#ffffff", activeColor: "#4ade80", secondaryColor: "#d1d5db", highlightBoxColor: "#16a34a", highlightBoxOn: true, bg: "#050a18", bgOpacity: 70, bgTransparent: false, outline: "#000000", outlineW: 1.5, shadow: true, shadowColor: "#000000", shadowBlur: 8, shadowDistance: 3, font: "Poppins, 'Segoe UI', sans-serif", size: 22, weight: "800", animation: "highlight", animScope: "word" }
     ];
 
     const VOICE_PERSONAS = [
@@ -3012,11 +3500,12 @@
     const FONT_LIBRARY = [
       { id: "poppins", label: "Poppins", css: "Poppins, 'Segoe UI', sans-serif", sample: "Viral Clips", rtl: false },
       { id: "montserrat", label: "Montserrat", css: "Montserrat, system-ui, sans-serif", sample: "Bold Hooks", rtl: false },
-      { id: "jakarta", label: "Plus Jakarta Sans", css: "'Plus Jakarta Sans', system-ui, sans-serif", sample: "Clean Pro", rtl: false },
-      { id: "space", label: "Space Grotesk", css: "'Space Grotesk', system-ui, sans-serif", sample: "Tech Studio", rtl: false },
-      { id: "bebas", label: "Bebas Neue", css: "'Bebas Neue', Impact, sans-serif", sample: "BIG IMPACT", rtl: false },
       { id: "inter", label: "Inter", css: "Inter, system-ui, sans-serif", sample: "Readable", rtl: false },
       { id: "roboto", label: "Roboto", css: "Roboto, 'Segoe UI', sans-serif", sample: "Modern UI", rtl: false },
+      { id: "bebas", label: "Bebas Neue", css: "'Bebas Neue', Impact, sans-serif", sample: "BIG IMPACT", rtl: false },
+      { id: "anton", label: "Anton", css: "Anton, Impact, sans-serif", sample: "SHARP HOOK", rtl: false },
+      { id: "oswald", label: "Oswald", css: "Oswald, system-ui, sans-serif", sample: "DYNAMIC", rtl: false },
+      { id: "jakarta", label: "Plus Jakarta Sans", css: "'Plus Jakarta Sans', system-ui, sans-serif", sample: "Clean Pro", rtl: false },
       { id: "urdu-nastaliq", label: "Noto Nastaliq Urdu", css: "'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif", sample: "اردو کیپشن", rtl: true },
       { id: "urdu-naskh", label: "Noto Naskh Arabic", css: "'Noto Naskh Arabic', serif", sample: "سادہ اردو / عربی", rtl: true }
     ];
@@ -3049,21 +3538,46 @@
     };
 
     const defaultCaptionStyle = {
-      presetId: "bold-yellow",
+      presetId: "viral-green",
       position: "bottom",
       customX: 50,
-      customY: 80,
+      customY: 82,
       font: "Poppins, 'Segoe UI', sans-serif",
-      size: 20,
+      size: 22,
       weight: "800",
-      color: "#facc15",
-      bgColor: "#000000",
-      bgOpacity: 0,
+      italic: false,
+      color: "#ffffff",
+      activeColor: "#06130b",
+      secondaryColor: "#d1d5db",
+      highlightBoxColor: "#22c55e",
+      highlightBoxOn: true,
+      bgColor: "#050a18",
+      bgOpacity: 70,
+      bgTransparent: false,
+      bgPadding: 8,
+      bgRadius: 8,
       outlineColor: "#000000",
-      outlineWidth: 2.5,
+      outlineWidth: 1.5,
       shadow: true,
+      shadowColor: "#000000",
+      shadowBlur: 8,
+      shadowDistance: 3,
+      shadowAngle: 90,
+      useGradient: false,
+      gradStart: "#4ade80",
+      gradEnd: "#ffffff",
+      letterSpacing: 0,
+      lineHeight: 1.35,
+      rotation: 0,
+      textOpacity: 100,
+      maxLines: "2",
+      twoLine: true,
+      rtlMode: "auto",
       disableEffects: false,
-      animation: "none",
+      animation: "highlight",
+      animScope: "word",
+      animSpeed: 1.0,
+      animDuration: 220,
       align: "center",
       language: "Urdu",
       sampleText: "Create viral clips effortlessly with SK Clip AI"
@@ -3078,7 +3592,8 @@
       settings: { ...defaultSettings },
       projects: [],
       exportedHistory: [],
-      selectedClipIds: {}
+      selectedClipIds: {},
+      userCaptionPresets: []
     };
 
     // Session-only video blob references (never stored in localStorage)
@@ -3581,7 +4096,8 @@
           projects: state.projects,
           exportedHistory: state.exportedHistory.slice(0, 40),
           activeProjectId: state.activeProjectId,
-          clipConfig: state.clipConfig
+          clipConfig: state.clipConfig,
+          userCaptionPresets: (state.userCaptionPresets || []).slice(0, 30)
         });
         localStorage.setItem(STORAGE_KEY, serialized);
       } catch (err) {
@@ -3598,6 +4114,7 @@
         if (parsed.settings) state.settings = { ...defaultSettings, ...parsed.settings };
         if (Array.isArray(parsed.projects)) state.projects = parsed.projects;
         if (Array.isArray(parsed.exportedHistory)) state.exportedHistory = parsed.exportedHistory;
+        if (Array.isArray(parsed.userCaptionPresets)) state.userCaptionPresets = parsed.userCaptionPresets;
         if (parsed.clipConfig) state.clipConfig = { ...state.clipConfig, ...parsed.clipConfig };
         if (parsed.activeProjectId && state.projects.some(p => p.id === parsed.activeProjectId)) {
           state.activeProjectId = parsed.activeProjectId;
@@ -4865,7 +5382,8 @@
           const activeCue = proj.cues.find(c => vid.currentTime >= c.start && vid.currentTime <= c.end);
           if (activeCue) {
             ov.classList.remove("hidden");
-            applyCaptionStyleToElement(ov, proj.captionStyle, activeCue.text);
+            const wIdx = findActiveWordIndex(activeCue, vid.currentTime);
+            applyCaptionStyleToElement(ov, proj.captionStyle, activeCue.text, wIdx, activeCue.words);
           } else if (!vid.paused) {
             ov.classList.add("hidden");
           }
@@ -5005,62 +5523,583 @@
     }
 
     // =========================================================
-    // 12. CAPTION STUDIO
+    // 12. PRO CAPTION & SUBTITLE STUDIO
     // =========================================================
+    let capSelectedCueId = null;
+    let capSelectedWordIdx = -1;
+    let capPreviewTimer = null;
+    let capPreviewWordCursor = 0;
+    let wsMiniPreviewTimer = null;
+
+    function normalizeHexColor(val, fallback = "#ffffff") {
+      const s = String(val || "").trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+      if (/^[0-9a-fA-F]{6}$/.test(s)) return `#${s.toLowerCase()}`;
+      return fallback;
+    }
+
+    function normalizeCaptionStyle(raw, langFallback = "Urdu") {
+      const c = { ...defaultCaptionStyle, ...(raw || {}) };
+      if (!c.language) c.language = langFallback;
+      if (c.maxLines == null) c.maxLines = c.twoLine === false ? "auto" : "2";
+      c.twoLine = c.maxLines === "2";
+      c.weight = String(c.weight || "800");
+      c.color = normalizeHexColor(c.color, "#ffffff");
+      c.activeColor = normalizeHexColor(c.activeColor, "#4ade80");
+      c.secondaryColor = normalizeHexColor(c.secondaryColor, "#d1d5db");
+      c.highlightBoxColor = normalizeHexColor(c.highlightBoxColor, "#22c55e");
+      c.bgColor = normalizeHexColor(c.bgColor, "#050a18");
+      c.outlineColor = normalizeHexColor(c.outlineColor, "#000000");
+      c.shadowColor = normalizeHexColor(c.shadowColor, "#000000");
+      c.gradStart = normalizeHexColor(c.gradStart, "#4ade80");
+      c.gradEnd = normalizeHexColor(c.gradEnd, "#ffffff");
+      if (!c.animScope) c.animScope = "word";
+      if (!c.animSpeed) c.animSpeed = 1.0;
+      if (!c.animDuration) c.animDuration = 220;
+      if (!c.rtlMode) c.rtlMode = "auto";
+      return c;
+    }
+
+    function applyPresetToStyle(c, presetId) {
+      const preset = CAPTION_PRESETS.find(p => p.id === presetId);
+      if (!preset) return c;
+      Object.assign(c, {
+        presetId: preset.id,
+        color: preset.color,
+        activeColor: preset.activeColor,
+        secondaryColor: preset.secondaryColor,
+        highlightBoxColor: preset.highlightBoxColor,
+        highlightBoxOn: preset.highlightBoxOn,
+        bgColor: preset.bg,
+        bgOpacity: preset.bgOpacity,
+        bgTransparent: preset.bgTransparent,
+        outlineColor: preset.outline,
+        outlineWidth: preset.outlineW,
+        shadow: preset.shadow,
+        shadowColor: preset.shadowColor,
+        shadowBlur: preset.shadowBlur,
+        shadowDistance: preset.shadowDistance,
+        font: preset.font,
+        size: preset.size,
+        weight: preset.weight,
+        animation: preset.animation,
+        animScope: preset.animScope
+      });
+      return c;
+    }
+
+    function ensureCueWords(cue) {
+      if (!cue) return [];
+      const tokens = String(cue.text || "").trim().split(/\s+/).filter(Boolean);
+      if (!tokens.length) { cue.words = []; return cue.words; }
+      const existing = Array.isArray(cue.words) ? cue.words : [];
+      const matchesTokens = existing.length === tokens.length && existing.every((w, i) => String(w?.text || "").trim() === tokens[i]);
+      if (matchesTokens) return cue.words;
+      const start = Number(cue.start) || 0;
+      const end = Math.max(start + 0.1, Number(cue.end) || start + 2);
+      const step = (end - start) / tokens.length;
+      cue.words = tokens.map((tok, i) => ({
+        text: tok,
+        start: Number((start + i * step).toFixed(2)),
+        end: Number((start + (i + 1) * step).toFixed(2)),
+        color: (existing[i] && existing[i].text === tok && existing[i].color) ? existing[i].color : ""
+      }));
+      return cue.words;
+    }
+
+    function findActiveWordIndex(cue, t) {
+      if (!cue) return -1;
+      const words = ensureCueWords(cue);
+      if (!words.length) return -1;
+      const time = Number(t) || 0;
+      for (let i = 0; i < words.length; i++) {
+        if (time >= words[i].start && time <= words[i].end) return i;
+      }
+      if (time < words[0].start) return 0;
+      if (time > words[words.length - 1].end) return words.length - 1;
+      const dur = Math.max(0.1, (Number(cue.end) || 0) - (Number(cue.start) || 0));
+      const frac = Math.max(0, Math.min(0.999, (time - (Number(cue.start) || 0)) / dur));
+      return Math.floor(frac * words.length);
+    }
+
+    function syncColorPair(pickerId, hexId, getter, setter) {
+      const picker = $(pickerId);
+      const hexEl = $(hexId);
+      if (!picker || !hexEl) return;
+      picker.addEventListener("input", () => {
+        const v = normalizeHexColor(picker.value, "#ffffff");
+        hexEl.value = v.toUpperCase();
+        setter(v);
+      });
+      hexEl.addEventListener("input", () => {
+        const raw = hexEl.value.trim();
+        if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
+          const v = normalizeHexColor(raw, getter());
+          picker.value = v;
+          setter(v);
+        }
+      });
+      hexEl.addEventListener("blur", () => {
+        const v = normalizeHexColor(hexEl.value, getter());
+        picker.value = v;
+        hexEl.value = v.toUpperCase();
+      });
+    }
+
+    function setColorPairValue(pickerId, hexId, val) {
+      const v = normalizeHexColor(val, "#ffffff");
+      if ($(pickerId)) $(pickerId).value = v;
+      if ($(hexId)) $(hexId).value = v.toUpperCase();
+    }
+
+    function stopCapPreviewLoop() {
+      if (capPreviewTimer) { clearInterval(capPreviewTimer); capPreviewTimer = null; }
+      const btn = $("capPreviewPlayBtn");
+      if (btn) btn.textContent = "Play Word Animation";
+      const v = $("captionVideoEl");
+      if (v && !v.paused) v.pause();
+    }
+
+    function startCapPreviewLoop() {
+      const btn = $("capPreviewPlayBtn");
+      if (capPreviewTimer) { stopCapPreviewLoop(); return; }
+      const proj = ensureProject();
+      const c = normalizeCaptionStyle(proj.captionStyle, proj.captionLang);
+      const vid = $("captionVideoEl");
+      const hasPlayableVid = Boolean(vid && vid.getAttribute("src") && vid.readyState >= 1);
+      const activeCue = (proj.cues || []).find(x => x.id === capSelectedCueId) || (proj.cues || [])[0] || null;
+      const sampleText = activeCue ? activeCue.text : (c.sampleText || "Create viral clips effortlessly with SK Clip AI");
+      const words = activeCue ? ensureCueWords(activeCue) : sampleText.split(/\s+/).filter(Boolean).map((w, i) => ({ text: w, start: i * 0.35, end: (i + 1) * 0.35, color: "" }));
+      const totalDur = activeCue ? Math.max(0.4, activeCue.end - activeCue.start) : Math.max(1.2, words.length * 0.35);
+      const startTime = Date.now();
+      capPreviewWordCursor = 0;
+      if (btn) btn.textContent = "Stop Preview";
+      if (hasPlayableVid && activeCue) {
+        try { vid.currentTime = activeCue.start; } catch (_) {}
+        vid.play().catch(() => {});
+      }
+      const tickMs = Math.max(80, Math.round(140 / Math.max(0.5, Number(c.animSpeed) || 1)));
+      const tick = () => {
+        const elapsed = ((Date.now() - startTime) / 1000) * Math.max(0.5, Number(c.animSpeed) || 1);
+        const mod = elapsed % totalDur;
+        let idx = 0;
+        let displayTime = mod;
+        if (hasPlayableVid && !vid.paused && proj.cues.length) {
+          const curCue = proj.cues.find(x => vid.currentTime >= x.start && vid.currentTime <= x.end);
+          if (curCue) {
+            idx = findActiveWordIndex(curCue, vid.currentTime);
+            displayTime = vid.currentTime;
+            applyCaptionStyleToElement($("liveCaptionPreview"), c, curCue.text, idx, curCue.words, { forceAnimate: true });
+            if ($("capPreviewTimePill")) $("capPreviewTimePill").textContent = `${fmtTimeExact(displayTime)}`;
+            updateTimelinePlayhead(displayTime);
+            return;
+          }
+        }
+        if (activeCue) {
+          displayTime = activeCue.start + mod;
+          idx = findActiveWordIndex(activeCue, displayTime);
+        } else {
+          idx = Math.floor((mod / totalDur) * Math.max(1, words.length)) % Math.max(1, words.length);
+        }
+        capPreviewWordCursor = idx;
+        applyCaptionStyleToElement($("liveCaptionPreview"), c, sampleText, idx, activeCue ? activeCue.words : null, { forceAnimate: true });
+        if ($("capPreviewTimePill")) $("capPreviewTimePill").textContent = `${fmtTimeExact(displayTime)}`;
+        updateTimelinePlayhead(displayTime);
+      };
+      tick();
+      capPreviewTimer = setInterval(tick, tickMs);
+    }
+
+    function updateTimelinePlayhead(timeSec) {
+      const ph = $("capTimelinePlayhead");
+      const inner = $("capTimelineInner");
+      if (!ph || !inner) return;
+      const maxEnd = Number(inner.getAttribute("data-max-end")) || 10;
+      const pct = Math.max(0, Math.min(100, (timeSec / maxEnd) * 100));
+      ph.style.left = `${pct}%`;
+    }
+
+    function renderSavedUserPresets() {
+      const host = $("savedUserPresetsHost");
+      if (!host) return;
+      const list = state.userCaptionPresets || [];
+      if (!list.length) {
+        host.innerHTML = `<span class="muted small">No saved presets yet. Style your captions and click "Save Preset".</span>`;
+        return;
+      }
+      host.innerHTML = list.map(p => `<span class="preset-saved-chip">
+        <button type="button" data-use-upreset="${esc(p.id)}" title="Apply preset">${esc(p.name)}</button>
+        <button type="button" class="preset-del" data-del-upreset="${esc(p.id)}" title="Delete preset" aria-label="Delete preset ${esc(p.name)}">×</button>
+      </span>`).join("");
+      host.querySelectorAll("[data-use-upreset]").forEach(btn => btn.addEventListener("click", () => {
+        const found = (state.userCaptionPresets || []).find(x => x.id === btn.getAttribute("data-use-upreset"));
+        if (!found) return;
+        const proj = ensureProject();
+        proj.captionStyle = normalizeCaptionStyle({ ...found.style, sampleText: proj.captionStyle?.sampleText || found.style.sampleText }, proj.captionLang);
+        saveState();
+        renderCaptionsView();
+        wsRenderStep7();
+        wsApplyFinalPreview();
+        toast(`Applied preset "${found.name}".`);
+      }));
+      host.querySelectorAll("[data-del-upreset]").forEach(btn => btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-del-upreset");
+        state.userCaptionPresets = (state.userCaptionPresets || []).filter(x => x.id !== id);
+        saveState();
+        renderSavedUserPresets();
+        toast("Deleted saved preset.");
+      }));
+    }
+
+    function renderCaptionTimeline() {
+      const inner = $("capTimelineInner");
+      if (!inner) return;
+      const proj = getActiveProject();
+      const cues = proj ? proj.cues : [];
+      if (!cues.length) {
+        inner.setAttribute("data-max-end", "10");
+        inner.innerHTML = `<div class="muted small" style="padding:14px 12px;">Add cues below to see the interactive visual subtitle timeline.</div>`;
+        return;
+      }
+      const mediaDur = getActiveSessionMedia()?.duration || 0;
+      const maxEnd = Math.max(mediaDur, ...cues.map(c => Number(c.end) || 0), 5);
+      inner.setAttribute("data-max-end", String(maxEnd));
+      const blocks = cues.map(c => {
+        const left = Math.max(0, (c.start / maxEnd) * 100);
+        const width = Math.max(4, ((c.end - c.start) / maxEnd) * 100);
+        const active = c.id === capSelectedCueId;
+        return `<button type="button" class="cap-tl-block${active ? " active" : ""}" data-tl-cue="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${Math.min(100 - left, width).toFixed(2)}%;" title="${esc(c.text)} (${fmtTimeExact(c.start)}–${fmtTimeExact(c.end)})">${esc(c.text)}</button>`;
+      }).join("");
+      inner.innerHTML = blocks + `<div class="cap-tl-playhead" id="capTimelinePlayhead" style="left:0%;"></div>`;
+      inner.querySelectorAll("[data-tl-cue]").forEach(el => el.addEventListener("click", () => {
+        const id = el.getAttribute("data-tl-cue");
+        capSelectedCueId = id;
+        capSelectedWordIdx = -1;
+        const cue = cues.find(x => x.id === id);
+        if (cue) {
+          const vid = $("captionVideoEl");
+          if (vid && vid.getAttribute("src")) {
+            try { vid.currentTime = cue.start; } catch (_) {}
+          }
+          if ($("capPreviewTimePill")) $("capPreviewTimePill").textContent = fmtTimeExact(cue.start);
+          updateTimelinePlayhead(cue.start);
+          const projNow = getActiveProject();
+          if (projNow) applyCaptionStyleToElement($("liveCaptionPreview"), projNow.captionStyle, cue.text, 0, cue.words);
+        }
+        renderCaptionTimeline();
+        renderCueList();
+        renderWordTimingEditor();
+      }));
+    }
+
+    function renderWordTimingEditor() {
+      const chipsHost = $("wordChipsHost");
+      const labelEl = $("wordEditorCueLabel");
+      const detailWrap = $("wordDetailWrap");
+      const colorRow = $("wordColorRow");
+      if (!chipsHost || !labelEl || !detailWrap || !colorRow) return;
+      const proj = getActiveProject();
+      const cues = proj ? proj.cues : [];
+      if (!cues.length) {
+        labelEl.textContent = "Add a subtitle cue above to fine-tune individual word timings & custom word colors.";
+        chipsHost.innerHTML = "";
+        detailWrap.classList.add("hidden");
+        colorRow.classList.add("hidden");
+        return;
+      }
+      if (!capSelectedCueId || !cues.some(c => c.id === capSelectedCueId)) {
+        capSelectedCueId = cues[0].id;
+      }
+      const cue = cues.find(c => c.id === capSelectedCueId);
+      const words = ensureCueWords(cue);
+      labelEl.textContent = `Editing cue (${fmtTimeExact(cue.start)} → ${fmtTimeExact(cue.end)}): Tap a word below to set exact timing or override its color.`;
+      chipsHost.innerHTML = words.map((w, i) => {
+        const dot = w.color ? ` <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(w.color)};border:1px solid rgba(0,0,0,0.3);margin-left:4px;"></span>` : "";
+        return `<button type="button" class="word-chip${i === capSelectedWordIdx ? " active" : ""}" data-word-idx="${i}">${esc(w.text)}${dot} <span class="mono muted" style="font-size:10px;">${w.start.toFixed(1)}s</span></button>`;
+      }).join("");
+      chipsHost.querySelectorAll("[data-word-idx]").forEach(btn => btn.addEventListener("click", () => {
+        capSelectedWordIdx = Number(btn.getAttribute("data-word-idx"));
+        renderWordTimingEditor();
+        const projNow = getActiveProject();
+        if (projNow) applyCaptionStyleToElement($("liveCaptionPreview"), projNow.captionStyle, cue.text, capSelectedWordIdx, cue.words);
+      }));
+      if (capSelectedWordIdx >= 0 && capSelectedWordIdx < words.length) {
+        const w = words[capSelectedWordIdx];
+        detailWrap.classList.remove("hidden");
+        colorRow.classList.remove("hidden");
+        $("wordTextEdit").value = w.text;
+        $("wordStartEdit").value = w.start.toFixed(2);
+        $("wordEndEdit").value = w.end.toFixed(2);
+        setColorPairValue("wordCustomColor", "wordCustomColorHex", w.color || proj.captionStyle?.activeColor || "#4ade80");
+      } else {
+        detailWrap.classList.add("hidden");
+        colorRow.classList.add("hidden");
+      }
+    }
+
     function initCaptionsView() {
+      // Populate caption language selector
+      if ($("capLanguageSel")) {
+        populateLanguageSelect($("capLanguageSel"), state.settings.defaultTargetLang || "Urdu");
+      }
+
+      // Tabs switching
+      document.querySelectorAll("[data-cap-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-cap-tab");
+          document.querySelectorAll("[data-cap-tab]").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll("[data-cap-panel]").forEach(p => p.classList.toggle("hidden", p.getAttribute("data-cap-panel") !== target));
+        });
+      });
+
+      // 10 Editable Presets
       $("captionStyleChips").innerHTML = CAPTION_PRESETS.map(p =>
         `<button class="chip" data-cpreset="${p.id}">${esc(p.label)}</button>`
       ).join("");
-
       $("captionStyleChips").addEventListener("click", (e) => {
         const b = e.target.closest("[data-cpreset]");
         if (!b) return;
-        const preset = CAPTION_PRESETS.find(p => p.id === b.getAttribute("data-cpreset"));
-        if (!preset) return;
         const proj = ensureProject();
-        Object.assign(proj.captionStyle, {
-          presetId: preset.id,
-          color: preset.color,
-          bgColor: preset.bg,
-          bgOpacity: preset.bgOpacity,
-          outlineColor: preset.outline,
-          outlineWidth: preset.outlineW,
-          shadow: preset.shadow,
-          font: preset.font,
-          size: preset.size
-        });
+        proj.captionStyle = applyPresetToStyle(normalizeCaptionStyle(proj.captionStyle, proj.captionLang), b.getAttribute("data-cpreset"));
         saveState();
         renderCaptionsView();
+        wsRenderStep7();
+        wsApplyFinalPreview();
       });
 
+      // Save custom user preset
+      if ($("saveCustomPresetBtn")) {
+        $("saveCustomPresetBtn").addEventListener("click", () => {
+          const name = ($("customPresetNameInput")?.value || "").trim();
+          if (!name) { toast("Enter a name for your custom preset.", "warn"); return; }
+          const proj = ensureProject();
+          state.userCaptionPresets = state.userCaptionPresets || [];
+          state.userCaptionPresets.unshift({
+            id: uid("upreset"),
+            name: name.slice(0, 40),
+            style: { ...normalizeCaptionStyle(proj.captionStyle, proj.captionLang) }
+          });
+          if ($("customPresetNameInput")) $("customPresetNameInput").value = "";
+          saveState();
+          renderSavedUserPresets();
+          toast(`Saved custom preset "${name}".`);
+        });
+      }
+
+      // Color Picker + HEX bidirectional sync
+      const colorBindings = [
+        ["capColor", "capColorHex", "color"],
+        ["capActiveColor", "capActiveColorHex", "activeColor"],
+        ["capSecondaryColor", "capSecondaryColorHex", "secondaryColor"],
+        ["capHighlightBoxColor", "capHighlightBoxColorHex", "highlightBoxColor"],
+        ["capBgColor", "capBgColorHex", "bgColor"],
+        ["capOutlineColor", "capOutlineColorHex", "outlineColor"],
+        ["capShadowColor", "capShadowColorHex", "shadowColor"],
+        ["capGradStart", "capGradStartHex", "gradStart"],
+        ["capGradEnd", "capGradEndHex", "gradEnd"]
+      ];
+      colorBindings.forEach(([pId, hId, key]) => {
+        syncColorPair(pId, hId, () => ensureProject().captionStyle[key], (hex) => {
+          const proj = ensureProject();
+          proj.captionStyle[key] = hex;
+          applyCaptionStyleToElement($("liveCaptionPreview"), proj.captionStyle, proj.captionStyle.sampleText, capPreviewWordCursor);
+          scheduleAutoSave();
+          wsRenderStep7();
+          wsApplyFinalPreview();
+        });
+      });
+
+      // Word custom color sync
+      syncColorPair("wordCustomColor", "wordCustomColorHex", () => "#4ade80", () => {});
+
+      // All non-color controls
       const controlIds = [
         "capSampleText", "capPosition", "capFont", "capPosX", "capPosY",
-        "capFontSize", "capColor", "capBgColor", "capOutlineColor",
-        "capBgOpacity", "capOutlineWidth", "capAnimation", "capAlign", "capShadow"
+        "capFontSize", "capWeight", "capItalic", "capAlign", "capMaxLines",
+        "capLetterSpacing", "capLineHeight", "capRotation", "capTextOpacity",
+        "capBgOpacity", "capBgTransparent", "capUseGradient", "capHighlightBoxOn",
+        "capBgPadding", "capBgRadius", "capOutlineWidth", "capShadow",
+        "capShadowBlur", "capShadowDist", "capShadowAngle",
+        "capAnimation", "capAnimScope", "capAnimSpeed", "capAnimDuration",
+        "capDisableEffects", "capLanguageSel", "capRtlMode"
       ];
       controlIds.forEach(id => {
-        $(id).addEventListener("input", () => {
+        const el = $(id);
+        if (!el) return;
+        const handler = () => {
           const proj = ensureProject();
-          const c = proj.captionStyle;
+          const c = normalizeCaptionStyle(proj.captionStyle, proj.captionLang);
+          proj.captionStyle = c;
           c.sampleText = $("capSampleText").value;
           c.position = $("capPosition").value;
           c.font = $("capFont").value;
           c.customX = Number($("capPosX").value);
           c.customY = Number($("capPosY").value);
           c.size = Number($("capFontSize").value);
-          c.color = $("capColor").value;
-          c.bgColor = $("capBgColor").value;
-          c.outlineColor = $("capOutlineColor").value;
-          c.bgOpacity = Number($("capBgOpacity").value);
-          c.outlineWidth = Number($("capOutlineWidth").value);
-          c.animation = $("capAnimation").value;
+          c.weight = $("capWeight").value;
+          c.italic = $("capItalic").checked;
           c.align = $("capAlign").value;
+          c.maxLines = $("capMaxLines").value;
+          c.twoLine = c.maxLines === "2";
+          c.letterSpacing = Number($("capLetterSpacing").value);
+          c.lineHeight = Number($("capLineHeight").value);
+          c.rotation = Number($("capRotation").value);
+          c.textOpacity = Number($("capTextOpacity").value);
+          c.bgOpacity = Number($("capBgOpacity").value);
+          c.bgTransparent = $("capBgTransparent").checked;
+          c.useGradient = $("capUseGradient").checked;
+          c.highlightBoxOn = $("capHighlightBoxOn").checked;
+          c.bgPadding = Number($("capBgPadding").value);
+          c.bgRadius = Number($("capBgRadius").value);
+          c.outlineWidth = Number($("capOutlineWidth").value);
           c.shadow = $("capShadow").checked;
+          c.shadowBlur = Number($("capShadowBlur").value);
+          c.shadowDistance = Number($("capShadowDist").value);
+          c.shadowAngle = Number($("capShadowAngle").value);
+          c.animation = $("capAnimation").value;
+          c.animScope = $("capAnimScope").value;
+          c.animSpeed = Number($("capAnimSpeed").value);
+          c.animDuration = Number($("capAnimDuration").value);
+          c.disableEffects = $("capDisableEffects").checked;
+          if ($("capLanguageSel")) {
+            c.language = $("capLanguageSel").value;
+            proj.captionLang = c.language;
+          }
+          if ($("capRtlMode")) c.rtlMode = $("capRtlMode").value;
           updateCaptionUiLabels(c);
-          applyCaptionStyleToElement($("liveCaptionPreview"), c, c.sampleText);
+          applyCaptionStyleToElement($("liveCaptionPreview"), c, c.sampleText, capPreviewWordCursor);
           scheduleAutoSave();
-        });
+          wsRenderStep7();
+          wsApplyFinalPreview();
+        };
+        el.addEventListener("input", handler);
+        if (el.tagName === "SELECT" || el.type === "checkbox") el.addEventListener("change", handler);
       });
+
+      // Drag-to-reposition live caption over video frame (pointer events = mobile + desktop)
+      const dragEl = $("liveCaptionPreview");
+      const frameEl = $("captionPreviewFrame");
+      if (dragEl && frameEl) {
+        let dragging = false;
+        dragEl.addEventListener("pointerdown", (e) => {
+          dragging = true;
+          try { dragEl.setPointerCapture(e.pointerId); } catch (_) {}
+          e.preventDefault();
+        });
+        dragEl.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const rect = frameEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const px = Math.max(10, Math.min(90, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+          const py = Math.max(10, Math.min(92, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+          const proj = ensureProject();
+          proj.captionStyle.position = "custom";
+          proj.captionStyle.customX = px;
+          proj.captionStyle.customY = py;
+          if ($("capPosition")) $("capPosition").value = "custom";
+          if ($("capPosX")) $("capPosX").value = px;
+          if ($("capPosY")) $("capPosY").value = py;
+          dragEl.style.left = `${px}%`;
+          dragEl.style.top = `${py}%`;
+          updateCaptionUiLabels(proj.captionStyle);
+        });
+        const stopDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          saveState();
+          wsApplyFinalPreview();
+        };
+        dragEl.addEventListener("pointerup", stopDrag);
+        dragEl.addEventListener("pointercancel", stopDrag);
+      }
+
+      // Live animation preview controls
+      if ($("capPreviewPlayBtn")) $("capPreviewPlayBtn").addEventListener("click", startCapPreviewLoop);
+      if ($("capPreviewResetBtn")) $("capPreviewResetBtn").addEventListener("click", () => {
+        const proj = ensureProject();
+        proj.captionStyle.position = "bottom";
+        proj.captionStyle.customX = 50;
+        proj.captionStyle.customY = 82;
+        saveState();
+        renderCaptionsView();
+        wsApplyFinalPreview();
+        toast("Caption position reset to bottom center.");
+      });
+
+      // Word-level timing & custom color actions
+      if ($("wordAutoDistributeBtn")) {
+        $("wordAutoDistributeBtn").addEventListener("click", () => {
+          const proj = getActiveProject();
+          const cue = (proj?.cues || []).find(c => c.id === capSelectedCueId);
+          if (!cue) { toast("Select a cue first.", "warn"); return; }
+          const oldColors = (cue.words || []).map(w => w.color || "");
+          cue.words = [];
+          const words = ensureCueWords(cue);
+          words.forEach((w, i) => { if (oldColors[i]) w.color = oldColors[i]; });
+          saveState();
+          renderWordTimingEditor();
+          toast("Evenly distributed word timings across cue duration.");
+        });
+      }
+      if ($("wordApplyBtn")) {
+        $("wordApplyBtn").addEventListener("click", () => {
+          const proj = getActiveProject();
+          const cue = (proj?.cues || []).find(c => c.id === capSelectedCueId);
+          if (!cue || capSelectedWordIdx < 0) return;
+          const words = ensureCueWords(cue);
+          const w = words[capSelectedWordIdx];
+          if (!w) return;
+          const newText = ($("wordTextEdit").value || "").trim() || w.text;
+          const newStart = Number($("wordStartEdit").value);
+          const newEnd = Number($("wordEndEdit").value);
+          if (isNaN(newStart) || isNaN(newEnd) || newEnd <= newStart) {
+            toast("Word end time must exceed start time.", "error");
+            return;
+          }
+          w.text = newText;
+          w.start = Number(newStart.toFixed(2));
+          w.end = Number(newEnd.toFixed(2));
+          w.color = normalizeHexColor($("wordCustomColor").value, "");
+          cue.text = words.map(x => x.text).join(" ");
+          saveState();
+          renderCueList();
+          renderCaptionTimeline();
+          renderWordTimingEditor();
+          applyCaptionStyleToElement($("liveCaptionPreview"), proj.captionStyle, cue.text, capSelectedWordIdx, cue.words);
+          toast(`Updated word "${w.text}".`);
+        });
+      }
+      if ($("wordColorResetBtn")) {
+        $("wordColorResetBtn").addEventListener("click", () => {
+          const proj = getActiveProject();
+          const cue = (proj?.cues || []).find(c => c.id === capSelectedCueId);
+          if (!cue || capSelectedWordIdx < 0) return;
+          const words = ensureCueWords(cue);
+          if (words[capSelectedWordIdx]) {
+            words[capSelectedWordIdx].color = "";
+            saveState();
+            renderWordTimingEditor();
+            applyCaptionStyleToElement($("liveCaptionPreview"), proj.captionStyle, cue.text, capSelectedWordIdx, cue.words);
+            toast("Word color reset to style default.");
+          }
+        });
+      }
+
+      // Sync caption video timeupdate to preview overlay
+      const capVid = $("captionVideoEl");
+      if (capVid) {
+        capVid.addEventListener("timeupdate", () => {
+          const proj = getActiveProject();
+          if (!proj || !proj.cues || !proj.cues.length) return;
+          const curCue = proj.cues.find(x => capVid.currentTime >= x.start && capVid.currentTime <= x.end);
+          if (curCue) {
+            const idx = findActiveWordIndex(curCue, capVid.currentTime);
+            applyCaptionStyleToElement($("liveCaptionPreview"), proj.captionStyle, curCue.text, idx, curCue.words);
+          }
+          if ($("capPreviewTimePill")) $("capPreviewTimePill").textContent = fmtTimeExact(capVid.currentTime);
+          updateTimelinePlayhead(capVid.currentTime);
+        });
+      }
 
       $("saveCaptionStyleBtn").addEventListener("click", () => {
         saveState();
@@ -5074,103 +6113,209 @@
         if (!text) { toast("Enter subtitle text first.", "warn"); return; }
         if (isNaN(start) || isNaN(end) || end <= start) { toast("End time must exceed start time.", "error"); return; }
         const proj = ensureProject();
-        proj.cues.push({ id: uid("cue"), start: Number(start.toFixed(2)), end: Number(end.toFixed(2)), text });
+        const nc = { id: uid("cue"), start: Number(start.toFixed(2)), end: Number(end.toFixed(2)), text };
+        ensureCueWords(nc);
+        proj.cues.push(nc);
         proj.cues.sort((a, b) => a.start - b.start);
+        capSelectedCueId = nc.id;
+        capSelectedWordIdx = -1;
         saveState();
         $("cueTextInput").value = "";
         $("cueStartInput").value = (end + 0.2).toFixed(1);
         $("cueEndInput").value = (end + 3.5).toFixed(1);
         renderCueList();
+        renderCaptionTimeline();
+        renderWordTimingEditor();
         toast("Subtitle cue added.");
       });
 
-      $("autoTranscribeBtn").addEventListener("click", () => {
-        toast("Auto-transcription requires the Whisper backend (not connected yet). Add cues manually below.", "warn");
+      $("autoTranscribeBtn").addEventListener("click", async () => {
+        if (!getBackendBase()) {
+          toast("Auto-transcription requires your Whisper FastAPI backend URL in Settings. Add cues manually below.", "warn");
+          return;
+        }
+        const res = await wsRunAnalyzeBackend();
+        if (res && res.ok) {
+          renderCueList();
+          renderCaptionTimeline();
+          renderWordTimingEditor();
+          toast("Whisper cues imported into Caption Studio.");
+        } else {
+          toast(res?.error || "Transcription failed. Check backend settings.", "error");
+        }
       });
 
       $("downloadSrtBtn").addEventListener("click", () => {
         const proj = getActiveProject();
         if (!proj || !proj.cues.length) { toast("Add at least one subtitle cue first.", "warn"); return; }
-        triggerDownload(buildSrt(proj.cues), `${safeFileSlug(proj.title)}.srt`, "text/plain;charset=utf-8");
+        triggerDownload(buildSrt(proj.cues, proj.captionStyle), `${safeFileSlug(proj.title)}.srt`, "text/plain;charset=utf-8");
         toast("Downloaded .SRT subtitle file.");
       });
 
       $("downloadVttBtn").addEventListener("click", () => {
         const proj = getActiveProject();
         if (!proj || !proj.cues.length) { toast("Add at least one subtitle cue first.", "warn"); return; }
-        triggerDownload(buildVtt(proj.cues), `${safeFileSlug(proj.title)}.vtt`, "text/vtt;charset=utf-8");
+        triggerDownload(buildVtt(proj.cues, proj.captionStyle), `${safeFileSlug(proj.title)}.vtt`, "text/vtt;charset=utf-8");
         toast("Downloaded .VTT subtitle file.");
       });
     }
 
     function updateCaptionUiLabels(c) {
-      $("capCustomPosWrap").classList.toggle("hidden", c.position !== "custom");
-      $("capPosXVal").textContent = `${c.customX}%`;
-      $("capPosYVal").textContent = `${c.customY}%`;
-      $("capFontSizeVal").textContent = `${c.size}px`;
-      $("capBgOpacityVal").textContent = `${c.bgOpacity}%`;
-      $("capOutlineWidthVal").textContent = `${c.outlineWidth}px`;
+      if ($("capCustomPosWrap")) $("capCustomPosWrap").classList.toggle("hidden", c.position !== "custom");
+      if ($("capPosXVal")) $("capPosXVal").textContent = `${c.customX}%`;
+      if ($("capPosYVal")) $("capPosYVal").textContent = `${c.customY}%`;
+      if ($("capFontSizeVal")) $("capFontSizeVal").textContent = `${c.size}px`;
+      if ($("capBgOpacityVal")) $("capBgOpacityVal").textContent = `${c.bgOpacity}%`;
+      if ($("capOutlineWidthVal")) $("capOutlineWidthVal").textContent = `${c.outlineWidth}px`;
+      if ($("capLetterSpacingVal")) $("capLetterSpacingVal").textContent = `${c.letterSpacing ?? 0}px`;
+      if ($("capLineHeightVal")) $("capLineHeightVal").textContent = `${Number(c.lineHeight ?? 1.35).toFixed(2)}`;
+      if ($("capRotationVal")) $("capRotationVal").textContent = `${c.rotation ?? 0}°`;
+      if ($("capTextOpacityVal")) $("capTextOpacityVal").textContent = `${c.textOpacity ?? 100}%`;
+      if ($("capBgPaddingVal")) $("capBgPaddingVal").textContent = `${c.bgPadding ?? 8}px`;
+      if ($("capBgRadiusVal")) $("capBgRadiusVal").textContent = `${c.bgRadius ?? 8}px`;
+      if ($("capShadowBlurVal")) $("capShadowBlurVal").textContent = `${c.shadowBlur ?? 8}px`;
+      if ($("capShadowDistVal")) $("capShadowDistVal").textContent = `${c.shadowDistance ?? 3}px`;
+      if ($("capShadowAngleVal")) $("capShadowAngleVal").textContent = `${c.shadowAngle ?? 90}°`;
+      if ($("capAnimSpeedVal")) $("capAnimSpeedVal").textContent = `${Number(c.animSpeed ?? 1).toFixed(1)}x`;
+      if ($("capAnimDurationVal")) $("capAnimDurationVal").textContent = `${c.animDuration ?? 220}ms`;
     }
 
-    function wrapCaptionTwoLines(text, maxChars = 34) {
+    function wrapCaptionTwoLines(text, maxChars = 34, maxLines = "2") {
       const clean = String(text || "").replace(/\s+/g, " ").trim();
       if (!clean) return "";
+      if (maxLines === "1") return clean;
+      if (maxLines === "auto") return clean;
       if (clean.length <= maxChars) return clean;
       const words = clean.split(" ");
-      if (words.length <= 1) return clean.slice(0, maxChars * 2);
-      const mid = Math.ceil(words.length / 2);
-      const line1 = words.slice(0, mid).join(" ");
-      const line2 = words.slice(mid).join(" ");
-      return `${line1}\n${line2}`;
+      const lineCount = maxLines === "3" ? 3 : 2;
+      if (words.length <= 1) return clean;
+      const lines = [];
+      const perLine = Math.ceil(words.length / lineCount);
+      for (let i = 0; i < words.length; i += perLine) {
+        lines.push(words.slice(i, i + perLine).join(" "));
+      }
+      return lines.slice(0, lineCount).join("\n");
     }
 
-    function applyCaptionStyleToElement(el, c, text, activeWordIdx = -1) {
+    function applyCaptionStyleToElement(el, rawStyle, text, activeWordIdx = -1, wordOverrides = null, opts = null) {
       if (!el) return;
-      const raw = text || "Sample caption";
-      const wrapped = wrapCaptionTwoLines(raw, hasRtlChars(raw) ? 30 : 34);
-      const isRtl = RTL_LANGS.includes(c.language) || hasRtlChars(raw);
+      const c = normalizeCaptionStyle(rawStyle, rawStyle?.language);
+      const raw = String(text || "Sample caption").replace(/\s+/g, " ").trim() || "Sample caption";
+      const isRtl = c.rtlMode === "rtl" ? true : (c.rtlMode === "ltr" ? false : (RTL_LANGS.includes(c.language) || hasRtlChars(raw)));
+      const maxLines = String(c.maxLines ?? (c.twoLine === false ? "auto" : "2"));
+      const wrapped = wrapCaptionTwoLines(raw, isRtl ? 30 : 34, maxLines);
       const noFx = Boolean(c.disableEffects);
-      const anim = (el.id !== "wsMiniCapPreview" && !noFx && c.animation && c.animation !== "none") ? ` cap-anim-${c.animation}` : "";
-      el.className = "caption-overlay" + anim + (isRtl ? " caption-rtl" : "");
+      const isMini = el.id === "wsMiniCapPreview";
+      const animName = (!noFx && c.animation && c.animation !== "none") ? c.animation : "none";
+      const scope = c.animScope || "word";
+      const showSentenceAnim = !isMini && animName !== "none" && animName !== "highlight" && animName !== "typewriter" && (scope === "sentence" || scope === "both");
+      const showWordAnim = animName !== "none" && (scope === "word" || scope === "both" || animName === "highlight" || animName === "typewriter");
+      const clampClass = (maxLines === "1" || maxLines === "2" || maxLines === "3") ? ` caption-clamp-${maxLines}` : "";
+      const dragClass = el.id === "liveCaptionPreview" ? " cap-draggable" : "";
+      const sentenceAnimClass = showSentenceAnim ? ` cap-anim-${animName}` : "";
+
+      el.className = "caption-overlay" + clampClass + dragClass + sentenceAnimClass + (isRtl ? " caption-rtl" : "");
       el.dir = isRtl ? "rtl" : "ltr";
       el.style.fontFamily = c.font;
       el.style.fontSize = `${c.size}px`;
       el.style.fontWeight = String(c.weight || "800");
-      el.style.color = noFx ? "#ffffff" : c.color;
-      el.style.backgroundColor = noFx ? "rgba(0,0,0,0.45)" : hexToRgba(c.bgColor, c.bgOpacity);
+      el.style.fontStyle = (!noFx && c.italic) ? "italic" : "normal";
+      el.style.letterSpacing = (!noFx && c.letterSpacing) ? `${c.letterSpacing}px` : "normal";
+      el.style.lineHeight = String(isRtl ? Math.max(1.55, Number(c.lineHeight) || 1.72) : (Number(c.lineHeight) || 1.35));
+      el.style.opacity = String(noFx ? 1 : Math.max(0.2, Math.min(1, (Number(c.textOpacity) ?? 100) / 100)));
       el.style.textAlign = c.align || "center";
-      el.style.webkitTextStroke = (!noFx && c.outlineWidth > 0) ? `${c.outlineWidth}px ${c.outlineColor}` : "0px transparent";
-      el.style.textShadow = (!noFx && c.shadow) ? "0 2px 10px rgba(0,0,0,0.85)" : "none";
-      el.style.whiteSpace = "pre-line";
+      el.style.whiteSpace = maxLines === "1" ? "nowrap" : "pre-line";
+      el.style.setProperty("--cap-rot", `${noFx ? 0 : (Number(c.rotation) || 0)}deg`);
+      const scaledDur = Math.max(60, Math.round((Number(c.animDuration) || 220) / Math.max(0.5, Number(c.animSpeed) || 1)));
+      el.style.setProperty("--cap-anim-dur", `${scaledDur}ms`);
+      el.style.setProperty("--cap-hi-bg", (!noFx && c.highlightBoxOn) ? c.highlightBoxColor : "transparent");
 
-      if (el.id !== "wsMiniCapPreview") {
+      if (noFx) {
+        el.style.color = "#ffffff";
+        el.style.backgroundColor = "rgba(0,0,0,0.5)";
+        el.style.padding = "6px 12px";
+        el.style.borderRadius = "8px";
+        el.style.webkitTextStroke = "0px transparent";
+        el.style.textShadow = "none";
+      } else {
+        el.style.color = c.color;
+        el.style.backgroundColor = (c.bgTransparent || Number(c.bgOpacity) <= 0) ? "transparent" : hexToRgba(c.bgColor, c.bgOpacity);
+        const pad = Number(c.bgPadding) ?? 8;
+        el.style.padding = `${pad}px ${Math.round(pad * 1.4)}px`;
+        el.style.borderRadius = `${Number(c.bgRadius) ?? 8}px`;
+        el.style.webkitTextStroke = Number(c.outlineWidth) > 0 ? `${c.outlineWidth}px ${c.outlineColor}` : "0px transparent";
+        if (c.shadow) {
+          const rad = ((Number(c.shadowAngle) ?? 90) * Math.PI) / 180;
+          const dist = Number(c.shadowDistance) ?? 3;
+          const sx = (Math.cos(rad) * dist).toFixed(1);
+          const sy = (Math.sin(rad) * dist).toFixed(1);
+          const sb = Number(c.shadowBlur) ?? 8;
+          el.style.textShadow = `${sx}px ${sy}px ${sb}px ${hexToRgba(c.shadowColor, 85)}`;
+        } else {
+          el.style.textShadow = "none";
+        }
+      }
+
+      if (!isMini) {
         let x = 50, y = 82;
         if (c.position === "top") { x = 50; y = 14; }
         else if (c.position === "top-center") { x = 50; y = 26; }
         else if (c.position === "middle") { x = 50; y = 50; }
         else if (c.position === "bottom") { x = 50; y = 82; }
-        else { x = c.customX; y = c.customY; }
+        else { x = Number(c.customX) || 50; y = Number(c.customY) || 82; }
         el.style.left = `${x}%`;
         el.style.top = `${y}%`;
       }
 
-      if (!noFx && c.presetId === "word-highlight") {
-        const words = wrapped.split(/\s+/);
-        const hi = activeWordIdx >= 0 ? activeWordIdx % words.length : Math.min(1, words.length - 1);
-        el.innerHTML = words.map((w, i) => (i === hi ? `<span class="caption-word-active">${esc(w)}</span>` : esc(w))).join(" ");
-      } else if (!noFx && c.presetId === "keywords") {
-        const words = wrapped.split(/\s+/);
-        el.innerHTML = words.map((w, i) => (i % 3 === 1 ? `<span class="caption-keyword">${esc(w)}</span>` : esc(w))).join(" ");
-      } else if (!noFx && c.presetId === "karaoke") {
-        el.innerHTML = `<span class="caption-karaoke">${esc(wrapped)}</span>`;
-      } else {
+      if (noFx) {
         el.textContent = wrapped;
+        return;
       }
+
+      // Word-by-word rendering preserving line breaks
+      const lines = wrapped.split("\n");
+      const allWordsCount = lines.reduce((acc, ln) => acc + ln.split(/\s+/).filter(Boolean).length, 0);
+      const effectiveActive = activeWordIdx >= 0 ? (activeWordIdx % Math.max(1, allWordsCount)) : ((opts?.forceAnimate || isMini || ["viral-green", "white-green-karaoke", "podcast", "gaming"].includes(c.presetId) || ["highlight", "pop", "bounce", "scale", "slide", "fade", "typewriter"].includes(animName)) ? Math.min(1, Math.max(0, allWordsCount - 1)) : -1);
+      const wordAnimCls = showWordAnim && ["pop", "bounce", "scale", "slide", "fade"].includes(animName) ? ` anim-word-${animName}` : "";
+
+      let globalIdx = 0;
+      const htmlLines = lines.map(line => {
+        const toks = line.split(/\s+/).filter(Boolean);
+        return toks.map(tok => {
+          const idx = globalIdx++;
+          const overrideCol = Array.isArray(wordOverrides) && wordOverrides[idx]?.color ? normalizeHexColor(wordOverrides[idx].color, "") : "";
+          const isActive = idx === effectiveActive;
+          const isFuture = effectiveActive >= 0 && idx > effectiveActive;
+          const isTypeHidden = animName === "typewriter" && isFuture;
+          const classes = ["cap-word"];
+          if (isActive) classes.push("is-active" + wordAnimCls);
+          if (isTypeHidden) classes.push("is-future-hidden");
+          const styles = [];
+          if (overrideCol) {
+            styles.push(`color:${overrideCol}`);
+          } else if (isActive) {
+            styles.push(`color:${c.activeColor}`);
+          } else if (c.useGradient) {
+            classes.push("cap-gradient-text");
+            styles.push(`background-image:linear-gradient(90deg, ${c.gradStart}, ${c.gradEnd})`);
+          } else if (effectiveActive >= 0) {
+            styles.push(`color:${c.secondaryColor || c.color}`);
+          } else {
+            styles.push(`color:${c.color}`);
+          }
+          if (isActive && c.highlightBoxOn) {
+            styles.push(`background-color:${c.highlightBoxColor}`);
+          }
+          return `<span class="${classes.join(" ")}" style="${styles.join(";")}">${esc(tok)}</span>`;
+        }).join(" ");
+      });
+      el.innerHTML = htmlLines.join("\n");
     }
 
     function renderCaptionsView() {
       const proj = getActiveProject();
-      const c = proj ? proj.captionStyle : defaultCaptionStyle;
+      const c = normalizeCaptionStyle(proj ? proj.captionStyle : defaultCaptionStyle, proj?.captionLang);
+      if (proj) proj.captionStyle = c;
       const media = getActiveSessionMedia();
 
       bindVideoSource($("captionVideoEl"), media);
@@ -5180,24 +6325,55 @@
         b.classList.toggle("active", b.getAttribute("data-cpreset") === c.presetId);
       });
 
-      $("capSampleText").value = c.sampleText;
-      $("capPosition").value = c.position;
-      $("capFont").value = c.font;
-      $("capPosX").value = c.customX;
-      $("capPosY").value = c.customY;
-      $("capFontSize").value = c.size;
-      $("capColor").value = c.color;
-      $("capBgColor").value = c.bgColor;
-      $("capOutlineColor").value = c.outlineColor;
-      $("capBgOpacity").value = c.bgOpacity;
-      $("capOutlineWidth").value = c.outlineWidth;
-      $("capAnimation").value = c.animation;
-      $("capAlign").value = c.align;
-      $("capShadow").checked = c.shadow;
+      if ($("capSampleText")) $("capSampleText").value = c.sampleText || "";
+      if ($("capPosition")) $("capPosition").value = c.position;
+      if ($("capFont")) $("capFont").value = c.font;
+      if ($("capPosX")) $("capPosX").value = c.customX;
+      if ($("capPosY")) $("capPosY").value = c.customY;
+      if ($("capFontSize")) $("capFontSize").value = c.size;
+      if ($("capWeight")) $("capWeight").value = String(c.weight || "800");
+      if ($("capItalic")) $("capItalic").checked = Boolean(c.italic);
+      if ($("capAlign")) $("capAlign").value = c.align || "center";
+      if ($("capMaxLines")) $("capMaxLines").value = String(c.maxLines || "2");
+      if ($("capLetterSpacing")) $("capLetterSpacing").value = c.letterSpacing ?? 0;
+      if ($("capLineHeight")) $("capLineHeight").value = c.lineHeight ?? 1.35;
+      if ($("capRotation")) $("capRotation").value = c.rotation ?? 0;
+      if ($("capTextOpacity")) $("capTextOpacity").value = c.textOpacity ?? 100;
+      if ($("capBgOpacity")) $("capBgOpacity").value = c.bgOpacity;
+      if ($("capBgTransparent")) $("capBgTransparent").checked = Boolean(c.bgTransparent);
+      if ($("capUseGradient")) $("capUseGradient").checked = Boolean(c.useGradient);
+      if ($("capHighlightBoxOn")) $("capHighlightBoxOn").checked = c.highlightBoxOn !== false;
+      if ($("capBgPadding")) $("capBgPadding").value = c.bgPadding ?? 8;
+      if ($("capBgRadius")) $("capBgRadius").value = c.bgRadius ?? 8;
+      if ($("capOutlineWidth")) $("capOutlineWidth").value = c.outlineWidth;
+      if ($("capShadow")) $("capShadow").checked = Boolean(c.shadow);
+      if ($("capShadowBlur")) $("capShadowBlur").value = c.shadowBlur ?? 8;
+      if ($("capShadowDist")) $("capShadowDist").value = c.shadowDistance ?? 3;
+      if ($("capShadowAngle")) $("capShadowAngle").value = c.shadowAngle ?? 90;
+      if ($("capAnimation")) $("capAnimation").value = c.animation || "highlight";
+      if ($("capAnimScope")) $("capAnimScope").value = c.animScope || "word";
+      if ($("capAnimSpeed")) $("capAnimSpeed").value = c.animSpeed ?? 1.0;
+      if ($("capAnimDuration")) $("capAnimDuration").value = c.animDuration ?? 220;
+      if ($("capDisableEffects")) $("capDisableEffects").checked = Boolean(c.disableEffects);
+      if ($("capLanguageSel")) $("capLanguageSel").value = proj?.captionLang || c.language || "Urdu";
+      if ($("capRtlMode")) $("capRtlMode").value = c.rtlMode || "auto";
+
+      setColorPairValue("capColor", "capColorHex", c.color);
+      setColorPairValue("capActiveColor", "capActiveColorHex", c.activeColor);
+      setColorPairValue("capSecondaryColor", "capSecondaryColorHex", c.secondaryColor);
+      setColorPairValue("capHighlightBoxColor", "capHighlightBoxColorHex", c.highlightBoxColor);
+      setColorPairValue("capBgColor", "capBgColorHex", c.bgColor);
+      setColorPairValue("capOutlineColor", "capOutlineColorHex", c.outlineColor);
+      setColorPairValue("capShadowColor", "capShadowColorHex", c.shadowColor);
+      setColorPairValue("capGradStart", "capGradStartHex", c.gradStart);
+      setColorPairValue("capGradEnd", "capGradEndHex", c.gradEnd);
 
       updateCaptionUiLabels(c);
-      applyCaptionStyleToElement($("liveCaptionPreview"), c, c.sampleText);
+      renderSavedUserPresets();
+      applyCaptionStyleToElement($("liveCaptionPreview"), c, c.sampleText, capPreviewWordCursor);
       renderCueList();
+      renderCaptionTimeline();
+      renderWordTimingEditor();
     }
 
     function renderCueList() {
@@ -5208,29 +6384,60 @@
         $("cueListContainer").innerHTML = `<div class="muted small" style="text-align:center;padding:12px;">No cues added yet. Add timestamped subtitles to download real .SRT or .VTT files.</div>`;
         return;
       }
-      $("cueListContainer").innerHTML = cues.map(c => `<div class="item-card" style="padding:10px;">
-        <div class="row-between">
-          <span class="kv-pill mono">${fmtTimeExact(c.start)} → ${fmtTimeExact(c.end)}</span>
-          <button class="btn btn-sm btn-danger" data-del-cue="${esc(c.id)}">Delete</button>
-        </div>
-        <div style="font-size:13.5px;">${esc(c.text)}</div>
-      </div>`).join("");
+      $("cueListContainer").innerHTML = cues.map(c => {
+        const sel = c.id === capSelectedCueId;
+        return `<div class="item-card${sel ? " selected" : ""}" style="padding:10px;">
+          <div class="row-between">
+            <span class="kv-pill mono">${fmtTimeExact(c.start)} → ${fmtTimeExact(c.end)}</span>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm btn-outline-cyan" data-sel-cue="${esc(c.id)}">Edit Words</button>
+              <button class="btn btn-sm btn-danger" data-del-cue="${esc(c.id)}">Delete</button>
+            </div>
+          </div>
+          <div style="font-size:13.5px;direction:${hasRtlChars(c.text) ? "rtl" : "ltr"};">${esc(c.text)}</div>
+        </div>`;
+      }).join("");
+
+      $("cueListContainer").querySelectorAll("[data-sel-cue]").forEach(b => {
+        b.addEventListener("click", () => {
+          capSelectedCueId = b.getAttribute("data-sel-cue");
+          capSelectedWordIdx = 0;
+          const cue = cues.find(x => x.id === capSelectedCueId);
+          if (cue) {
+            const vid = $("captionVideoEl");
+            if (vid && vid.getAttribute("src")) {
+              try { vid.currentTime = cue.start; } catch (_) {}
+            }
+            applyCaptionStyleToElement($("liveCaptionPreview"), proj.captionStyle, cue.text, 0, cue.words);
+            updateTimelinePlayhead(cue.start);
+          }
+          renderCueList();
+          renderCaptionTimeline();
+          renderWordTimingEditor();
+        });
+      });
 
       $("cueListContainer").querySelectorAll("[data-del-cue]").forEach(b => {
         b.addEventListener("click", () => {
-          proj.cues = proj.cues.filter(x => x.id !== b.getAttribute("data-del-cue"));
+          const delId = b.getAttribute("data-del-cue");
+          proj.cues = proj.cues.filter(x => x.id !== delId);
+          if (capSelectedCueId === delId) { capSelectedCueId = null; capSelectedWordIdx = -1; }
           saveState();
           renderCueList();
+          renderCaptionTimeline();
+          renderWordTimingEditor();
         });
       });
     }
 
-    function buildSrt(cues) {
-      return cues.map((c, idx) => `${idx + 1}\n${fmtSrtTime(c.start)} --> ${fmtSrtTime(c.end)}\n${wrapCaptionTwoLines(c.text, hasRtlChars(c.text) ? 32 : 38)}\n`).join("\n");
+    function buildSrt(cues, style) {
+      const ml = String(style?.maxLines ?? "2");
+      return cues.map((c, idx) => `${idx + 1}\n${fmtSrtTime(c.start)} --> ${fmtSrtTime(c.end)}\n${wrapCaptionTwoLines(c.text, hasRtlChars(c.text) ? 32 : 38, ml)}\n`).join("\n");
     }
 
-    function buildVtt(cues) {
-      return "WEBVTT\n\n" + cues.map(c => `${fmtSrtTime(c.start).replace(",", ".")} --> ${fmtSrtTime(c.end).replace(",", ".")}\n${wrapCaptionTwoLines(c.text, hasRtlChars(c.text) ? 32 : 38)}\n`).join("\n");
+    function buildVtt(cues, style) {
+      const ml = String(style?.maxLines ?? "2");
+      return "WEBVTT\n\n" + cues.map(c => `${fmtSrtTime(c.start).replace(",", ".")} --> ${fmtSrtTime(c.end).replace(",", ".")}\n${wrapCaptionTwoLines(c.text, hasRtlChars(c.text) ? 32 : 38, ml)}\n`).join("\n");
     }
 
     // =========================================================
@@ -6490,12 +7697,11 @@
       if (!p.captionLang) p.captionLang = p.targetLang || "Urdu";
       if (!p.focusTags) p.focusTags = ["hooks", "important", "engagement"];
       if (!p.serverExports) p.serverExports = [];
-      if (!p.captionStyle) p.captionStyle = { ...defaultCaptionStyle, language: p.captionLang };
-      if (p.captionStyle.weight == null) p.captionStyle.weight = "800";
-      if (p.captionStyle.disableEffects == null) p.captionStyle.disableEffects = false;
-      if (!p.captionStyle.language) p.captionStyle.language = p.captionLang;
+      p.captionStyle = normalizeCaptionStyle(p.captionStyle, p.captionLang);
       if (!p.translation) p.translation = {};
       if (p.translation.scope == null) p.translation.scope = "full";
+      if (p.translation.voiceSpeed == null) p.translation.voiceSpeed = 1.0;
+      if (p.translation.voicePitch == null) p.translation.voicePitch = 1.0;
       if (p.translation.voiceVolume == null) p.translation.voiceVolume = 100;
       if (p.translation.origAudioMode == null) p.translation.origAudioMode = "mix";
       if (p.translation.syncSpeech == null) p.translation.syncSpeech = true;
@@ -6953,18 +8159,22 @@
       });
 
       // Step 6: Voice & dubbing controls
-      ["wsVoiceGender", "wsVoiceStyle", "wsVoiceSpeed", "wsVoiceVol", "wsSyncSpeech", "wsPreserveSpeaker", "wsOrigAudioMode", "wsOrigAudioVol"].forEach(id => {
-        $(id).addEventListener("input", () => {
+      ["wsVoiceGender", "wsVoiceStyle", "wsVoiceSpeed", "wsVoicePitch", "wsVoiceVol", "wsSyncSpeech", "wsPreserveSpeaker", "wsOrigAudioMode", "wsOrigAudioVol"].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        el.addEventListener("input", () => {
           const proj = wsEnsureProject();
           proj.translation.voiceGender = $("wsVoiceGender").value;
           proj.translation.voiceStyle = $("wsVoiceStyle").value;
           proj.translation.voiceSpeed = Number($("wsVoiceSpeed").value);
+          proj.translation.voicePitch = $("wsVoicePitch") ? Number($("wsVoicePitch").value) : 1.0;
           proj.translation.voiceVolume = Number($("wsVoiceVol").value);
           proj.translation.syncSpeech = $("wsSyncSpeech").checked;
           proj.translation.preserveSpeaker = $("wsPreserveSpeaker").checked;
           proj.translation.origAudioMode = $("wsOrigAudioMode").value;
           proj.translation.originalAudioMix = Number($("wsOrigAudioVol").value);
           $("wsVoiceSpeedVal").textContent = `${proj.translation.voiceSpeed.toFixed(2)}x`;
+          if ($("wsVoicePitchVal")) $("wsVoicePitchVal").textContent = `${proj.translation.voicePitch.toFixed(2)}x`;
           $("wsVoiceVolVal").textContent = `${proj.translation.voiceVolume}%`;
           $("wsOrigAudioVolVal").textContent = `${proj.translation.originalAudioMix}%`;
           scheduleAutoSave();
@@ -6974,33 +8184,73 @@
         const proj = wsEnsureProject();
         const txt = $("wsTargetText").value.trim() || $("wsSrcText").value.trim() || proj.voiceOver.script;
         if (!txt) { toast("Enter text in Step 5 first to preview speech.", "warn"); return; }
-        speakBrowser(txt, proj.targetLang, proj.translation.voiceSpeed, 1.0);
+        speakBrowser(txt, proj.targetLang, proj.translation.voiceSpeed || 1.0, proj.translation.voicePitch || 1.0);
       });
       $("wsGenerateDubBtn").addEventListener("click", wsRunGenerateDubBackend);
 
       // Step 7: Captions controls
-      ["wsCaptionLang", "wsCapStyleMode", "wsCapPos", "wsCapSize", "wsCapWeight", "wsCapColor", "wsCapBg", "wsCapOutline", "wsCapDisableEffects", "wsCapSampleInput"].forEach(id => {
-        $(id).addEventListener("input", () => {
+      if ($("wsCapStyleMode")) {
+        $("wsCapStyleMode").addEventListener("change", () => {
           const proj = wsEnsureProject();
-          const c = proj.captionStyle;
+          proj.captionStyle = applyPresetToStyle(normalizeCaptionStyle(proj.captionStyle, proj.captionLang), $("wsCapStyleMode").value);
+          saveState();
+          wsRenderStep7();
+          wsApplyFinalPreview();
+        });
+      }
+      ["wsCaptionLang", "wsCapPos", "wsCapSize", "wsCapWeight", "wsCapColor", "wsCapActiveColor", "wsCapBg", "wsCapOutline", "wsCapDisableEffects", "wsCapTwoLine", "wsCapSampleInput"].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        const handler = () => {
+          const proj = wsEnsureProject();
+          const c = normalizeCaptionStyle(proj.captionStyle, proj.captionLang);
+          proj.captionStyle = c;
           proj.captionLang = $("wsCaptionLang").value;
           c.language = proj.captionLang;
-          c.presetId = $("wsCapStyleMode").value;
           c.position = $("wsCapPos").value;
           c.size = Number($("wsCapSize").value);
           c.weight = $("wsCapWeight").value;
-          c.color = $("wsCapColor").value;
-          c.bgColor = $("wsCapBg").value;
-          c.outlineColor = $("wsCapOutline").value;
+          c.color = normalizeHexColor($("wsCapColor").value, c.color);
+          if ($("wsCapActiveColor")) c.activeColor = normalizeHexColor($("wsCapActiveColor").value, c.activeColor);
+          c.bgColor = normalizeHexColor($("wsCapBg").value, c.bgColor);
+          c.outlineColor = normalizeHexColor($("wsCapOutline").value, c.outlineColor);
           c.disableEffects = $("wsCapDisableEffects").checked;
+          if ($("wsCapTwoLine")) {
+            c.twoLine = $("wsCapTwoLine").checked;
+            c.maxLines = c.twoLine ? "2" : "auto";
+          }
           c.sampleText = $("wsCapSampleInput").value;
           $("wsCapSizeVal").textContent = `${c.size}px`;
           scheduleAutoSave();
           wsRenderStep7();
           wsApplyFinalPreview();
           wsUpdateLangBadge();
-        });
+        };
+        el.addEventListener("input", handler);
+        if (el.tagName === "SELECT" || el.type === "checkbox") el.addEventListener("change", handler);
       });
+      if ($("wsCapPreviewAnimBtn")) {
+        $("wsCapPreviewAnimBtn").addEventListener("click", () => {
+          if (wsMiniPreviewTimer) {
+            clearInterval(wsMiniPreviewTimer);
+            wsMiniPreviewTimer = null;
+            $("wsCapPreviewAnimBtn").textContent = "Preview Word Anim";
+            return;
+          }
+          const proj = wsEnsureProject();
+          const c = normalizeCaptionStyle(proj.captionStyle, proj.captionLang);
+          const txt = c.sampleText || "Sample animated caption";
+          const count = Math.max(1, txt.split(/\s+/).filter(Boolean).length);
+          let step = 0;
+          $("wsCapPreviewAnimBtn").textContent = "Stop Anim";
+          const runTick = () => {
+            applyCaptionStyleToElement($("wsMiniCapPreview"), c, txt, step % count, null, { forceAnimate: true });
+            step++;
+          };
+          runTick();
+          wsMiniPreviewTimer = setInterval(runTick, 420);
+        });
+      }
       $("wsDownloadSrtBtn").addEventListener("click", () => $("downloadSrtBtn").click());
       $("wsDownloadVttBtn").addEventListener("click", () => $("downloadVttBtn").click());
 
@@ -7018,6 +8268,48 @@
           if (fb.getAttribute("src")) { fb.currentTime = fv.currentTime; fb.play().catch(() => {}); }
         } else { fv.pause(); fb.pause(); }
       });
+      if ($("wsFinalReplayBtn")) {
+        $("wsFinalReplayBtn").addEventListener("click", () => {
+          if (!fv.getAttribute("src")) { toast("Upload a video in Step 1 first.", "warn"); return; }
+          const proj = getActiveProject();
+          const clip = (proj?.clips || []).find(c => c.id === wsSelectedClipId);
+          const isProc = /^Processed Clip/i.test(videoDiagnostics.finalSourceLabel || "");
+          try { fv.currentTime = (!isProc && clip) ? clip.start : 0; } catch (_) {}
+          if (fb.getAttribute("src")) { try { fb.currentTime = fv.currentTime; } catch (_) {} }
+          fv.play().catch(() => {});
+        });
+      }
+      if ($("wsFinalMuteBtn")) {
+        $("wsFinalMuteBtn").addEventListener("click", () => {
+          fv.muted = !fv.muted;
+          $("wsFinalMuteBtn").textContent = fv.muted ? "Unmute" : "Mute";
+        });
+      }
+      if ($("wsFinalVolRange")) {
+        $("wsFinalVolRange").addEventListener("input", () => {
+          fv.volume = Number($("wsFinalVolRange").value);
+          if (fv.volume === 0) { fv.muted = true; if ($("wsFinalMuteBtn")) $("wsFinalMuteBtn").textContent = "Unmute"; }
+          else if (fv.muted) { fv.muted = false; if ($("wsFinalMuteBtn")) $("wsFinalMuteBtn").textContent = "Mute"; }
+        });
+      }
+      if ($("wsFinalSpeedSelect")) {
+        $("wsFinalSpeedSelect").addEventListener("change", () => {
+          const rate = Number($("wsFinalSpeedSelect").value) || 1;
+          fv.playbackRate = rate;
+          if (fb) fb.playbackRate = rate;
+        });
+      }
+      if ($("wsFinalFullscreenBtn")) {
+        $("wsFinalFullscreenBtn").addEventListener("click", () => {
+          const frame = $("wsFinalFrame");
+          if (frame && frame.requestFullscreen) {
+            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+            else frame.requestFullscreen().catch(() => { if (fv.requestFullscreen) fv.requestFullscreen().catch(() => {}); });
+          } else if (fv.webkitEnterFullscreen) {
+            try { fv.webkitEnterFullscreen(); } catch (_) {}
+          }
+        });
+      }
       fv.addEventListener("play", () => { $("wsPreviewPlayBtn").textContent = "Pause"; });
       fv.addEventListener("pause", () => { $("wsPreviewPlayBtn").textContent = "Play"; });
       fv.addEventListener("timeupdate", () => {
@@ -7029,10 +8321,9 @@
           const ov = $("wsFinalCaptionOverlay");
           const cue = proj.cues.find(c => fv.currentTime >= c.start && fv.currentTime <= c.end);
           if (cue) {
-            const frac = (fv.currentTime - cue.start) / Math.max(0.2, cue.end - cue.start);
-            const wordIdx = Math.floor(frac * cue.text.split(/\s+/).length);
+            const wordIdx = findActiveWordIndex(cue, fv.currentTime);
             ov.classList.remove("hidden");
-            applyCaptionStyleToElement(ov, proj.captionStyle, cue.text, wordIdx);
+            applyCaptionStyleToElement(ov, proj.captionStyle, cue.text, wordIdx, cue.words);
           } else if (!fv.paused) {
             ov.classList.add("hidden");
           }
@@ -7188,7 +8479,7 @@
         const res = await fetch(`${base}/api/v1/tts`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language: proj.targetLang, gender: proj.translation.voiceGender, rate: proj.translation.voiceSpeed })
+          body: JSON.stringify({ text, language: proj.targetLang, gender: proj.translation.voiceGender, rate: proj.translation.voiceSpeed || 1.0, pitch: proj.translation.voicePitch || 1.0 })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
@@ -7259,8 +8550,9 @@
             dubVolume: (proj.translation.voiceVolume || 100) / 100,
             cues: proj.cues || [],
             burnCaptions: $("wsExpBurnCaps").checked,
-            captionFontSize: Number(proj.captionStyle?.size) || 18,
+            captionFontSize: Number(proj.captionStyle?.size) || 22,
             captionPosition: proj.captionStyle?.position || "bottom",
+            captionStyle: normalizeCaptionStyle(proj.captionStyle, proj.captionLang),
             clips: targetClips.map(c => ({
               id: c.id, title: c.title, start: c.start, end: c.end,
               aspectRatio: c.aspectRatio || proj.editor.aspectRatio,
@@ -7367,7 +8659,7 @@
         host.innerHTML = `<div class="muted small" style="text-align:center;padding:18px;border:1px dashed var(--border);border-radius:12px;">No clips yet — add clips manually or run Backend AI Analysis in Step 2.</div>`;
         return;
       }
-      host.innerHTML = clips.map(c => {
+      host.innerHTML = clips.map((c, idx) => {
         const dur = Math.max(0, c.end - c.start).toFixed(1);
         const ar = c.aspectRatio || proj.editor.aspectRatio || "9:16";
         const lm = c.layoutMode || proj.editor.layoutMode || "fullscreen";
@@ -7391,6 +8683,8 @@
               <option value="gaming-split"${lm === "gaming-split" ? " selected" : ""}>Gaming Split</option>
               <option value="facecam-top"${lm === "facecam-top" ? " selected" : ""}>Facecam + Game</option>
             </select>
+            <button class="btn btn-sm" data-ws-up="${esc(c.id)}" ${idx === 0 ? "disabled" : ""} aria-label="Move clip up" title="Move Up">↑</button>
+            <button class="btn btn-sm" data-ws-down="${esc(c.id)}" ${idx === clips.length - 1 ? "disabled" : ""} aria-label="Move clip down" title="Move Down">↓</button>
             <button class="btn btn-sm btn-outline-cyan" data-ws-prev="${esc(c.id)}">Preview</button>
             <button class="btn btn-sm btn-danger" data-ws-del="${esc(c.id)}">Delete</button>
           </div>
@@ -7408,6 +8702,30 @@
       host.querySelectorAll("[data-ws-clm]").forEach(el => el.addEventListener("change", () => {
         const clip = clips.find(x => x.id === el.getAttribute("data-ws-clm"));
         if (clip) { clip.layoutMode = el.value; saveState(); wsApplyFinalPreview(); }
+      }));
+      host.querySelectorAll("[data-ws-up]").forEach(el => el.addEventListener("click", () => {
+        const id = el.getAttribute("data-ws-up");
+        const i = proj.clips.findIndex(x => x.id === id);
+        if (i > 0) {
+          const tmp = proj.clips[i - 1];
+          proj.clips[i - 1] = proj.clips[i];
+          proj.clips[i] = tmp;
+          saveState();
+          wsRenderClipList();
+          wsRenderStep8Select();
+        }
+      }));
+      host.querySelectorAll("[data-ws-down]").forEach(el => el.addEventListener("click", () => {
+        const id = el.getAttribute("data-ws-down");
+        const i = proj.clips.findIndex(x => x.id === id);
+        if (i >= 0 && i < proj.clips.length - 1) {
+          const tmp = proj.clips[i + 1];
+          proj.clips[i + 1] = proj.clips[i];
+          proj.clips[i] = tmp;
+          saveState();
+          wsRenderClipList();
+          wsRenderStep8Select();
+        }
       }));
       host.querySelectorAll("[data-ws-prev]").forEach(el => el.addEventListener("click", () => {
         const clip = clips.find(x => x.id === el.getAttribute("data-ws-prev"));
@@ -7453,21 +8771,24 @@
 
     function wsRenderStep7() {
       const proj = getActiveProject();
-      const c = proj?.captionStyle || defaultCaptionStyle;
+      const c = normalizeCaptionStyle(proj?.captionStyle, proj?.captionLang);
+      if (proj) proj.captionStyle = c;
       $("wsCaptionLang").value = proj?.captionLang || c.language || "Urdu";
-      $("wsCapStyleMode").value = c.presetId || "bold-yellow";
+      $("wsCapStyleMode").value = CAPTION_PRESETS.some(p => p.id === c.presetId) ? c.presetId : "custom";
       $("wsCapPos").value = c.position || "bottom";
-      $("wsCapSize").value = c.size || 20;
-      $("wsCapSizeVal").textContent = `${c.size || 20}px`;
+      $("wsCapSize").value = c.size || 22;
+      $("wsCapSizeVal").textContent = `${c.size || 22}px`;
       $("wsCapWeight").value = String(c.weight || "800");
-      $("wsCapColor").value = c.color || "#facc15";
+      $("wsCapColor").value = c.color || "#ffffff";
+      if ($("wsCapActiveColor")) $("wsCapActiveColor").value = c.activeColor || "#4ade80";
       $("wsCapBg").value = c.bgColor || "#050a18";
       $("wsCapOutline").value = c.outlineColor || "#000000";
       $("wsCapDisableEffects").checked = Boolean(c.disableEffects);
+      if ($("wsCapTwoLine")) $("wsCapTwoLine").checked = String(c.maxLines ?? "2") === "2";
       $("wsCapSampleInput").value = c.sampleText || "";
       $("wsCueCount").textContent = proj?.cues?.length || 0;
       document.querySelectorAll("[data-ws-font]").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-ws-font") === c.font));
-      applyCaptionStyleToElement($("wsMiniCapPreview"), c, c.sampleText || "Sample 2-line caption preview");
+      applyCaptionStyleToElement($("wsMiniCapPreview"), c, c.sampleText || "Sample animated caption");
     }
 
     function wsRenderStep8Select() {
@@ -7616,6 +8937,8 @@
       $("wsVoiceStyle").value = proj.translation.voiceStyle || "conversational";
       $("wsVoiceSpeed").value = proj.translation.voiceSpeed || 1;
       $("wsVoiceSpeedVal").textContent = `${(proj.translation.voiceSpeed || 1).toFixed(2)}x`;
+      if ($("wsVoicePitch")) $("wsVoicePitch").value = proj.translation.voicePitch || 1;
+      if ($("wsVoicePitchVal")) $("wsVoicePitchVal").textContent = `${(proj.translation.voicePitch || 1).toFixed(2)}x`;
       $("wsVoiceVol").value = proj.translation.voiceVolume ?? 100;
       $("wsVoiceVolVal").textContent = `${proj.translation.voiceVolume ?? 100}%`;
       $("wsOrigAudioMode").value = proj.translation.origAudioMode || "mix";
