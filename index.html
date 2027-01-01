@@ -1097,8 +1097,9 @@
     .badge-table { display: flex; flex-wrap: wrap; gap: 6px; }
     .kv-pill {
       display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 6px;
       padding: 4px 9px;
       border-radius: 8px;
       background: #f3f4f6;
@@ -1106,8 +1107,20 @@
       font-size: 11.5px;
       font-family: var(--font-mono);
       color: var(--text-soft);
+      max-width: 100%;
     }
-    .kv-pill b { color: var(--parrot-deep); font-weight: 700; }
+    .kv-pill b { color: var(--parrot-deep); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+    .sr-only-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
 
     /* Views & Gentle Scroll-Reveal Animations */
     .view { display: none; }
@@ -1916,7 +1929,9 @@
 
             <div class="grid grid-editor">
               <div class="card stack">
-                <input type="file" id="videoFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv,.3gp,.avi" class="hidden" />
+                <!-- Omit video/* wildcard so Android Chrome opens the reliable Files/DocumentsUI picker instead of the Photo Picker (which returns NotReadableError on Redmi/MIUI) -->
+                <input type="file" id="videoFileInput" accept=".mp4,.mov,.webm,.m4v,.mkv,.3gp,.avi,.ogv,.ogg" class="sr-only-input" />
+                <input type="file" id="videoFileInputAny" class="sr-only-input" />
                 <div class="dropzone" id="videoDropzone" tabindex="0" role="button" aria-label="Upload video file">
                   <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.9">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1924,8 +1939,11 @@
                     <line x1="12" y1="3" x2="12" y2="15"/>
                   </svg>
                   <div style="font-weight:700;font-size:15px;">Tap to upload or drag &amp; drop a video</div>
-                  <div class="muted">MP4, MOV, WebM, M4V — Stays 100% local in your browser</div>
+                  <div class="muted">MP4, MOV, WebM, M4V — Opens Files picker for reliable Android playback</div>
                   <span class="btn btn-sm btn-outline-cyan" style="pointer-events:none;">Choose Video File</span>
+                </div>
+                <div class="row" style="justify-content:center;">
+                  <button type="button" class="btn btn-sm" id="uploadPickFilesAppBtn">Choose from Files App (Fix Android Permission)</button>
                 </div>
 
                 <div id="uploadErrorBox" class="notice error hidden"></div>
@@ -2044,8 +2062,11 @@
                 <div class="row">
                   <label class="btn btn-sm btn-outline-cyan" style="margin:0;">
                     Upload / Replace Video
-                    <input type="file" id="wsFileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv,.3gp,.avi" class="hidden" />
+                    <!-- Omit video/* wildcard so Android Chrome uses Files/DocumentsUI instead of the buggy Photo Picker -->
+                    <input type="file" id="wsFileInput" accept=".mp4,.mov,.webm,.m4v,.mkv,.3gp,.avi,.ogv,.ogg" class="sr-only-input" />
                   </label>
+                  <button type="button" class="btn btn-sm hidden" id="wsPickFilesAppBtn">Choose from Files App</button>
+                  <input type="file" id="wsFileInputAny" class="sr-only-input" />
                   <button class="btn btn-sm hidden" id="wsTranscodeBtn">Fix Codec (FFmpeg H.264)</button>
                 </div>
               </div>
@@ -3746,24 +3767,38 @@
     }
 
     async function readBlobRobust(blob) {
-      let arrayBufErr = null;
+      const errors = [];
+      const seen = new Set();
+      const pushErr = (label, err) => {
+        const msg = `${err?.name || "Error"}: ${err?.message || err}`;
+        if (!seen.has(msg)) {
+          seen.add(msg);
+          errors.push(`${label}: ${msg}`);
+        }
+      };
       if (blob && typeof blob.arrayBuffer === "function") {
         try {
           const buf = await blob.arrayBuffer();
           return { buffer: buf, method: "arrayBuffer" };
         } catch (err) {
-          arrayBufErr = err;
+          pushErr("arrayBuffer", err);
+        }
+      }
+      if (blob && typeof blob.stream === "function" && typeof Response !== "undefined") {
+        try {
+          const buf = await new Response(blob.stream()).arrayBuffer();
+          return { buffer: buf, method: "stream" };
+        } catch (err) {
+          pushErr("stream", err);
         }
       }
       try {
         const buf = await readBlobViaFileReader(blob);
         return { buffer: buf, method: "FileReader" };
       } catch (frErr) {
-        const parts = [];
-        if (arrayBufErr) parts.push(`arrayBuffer: ${arrayBufErr.name || "Error"}: ${arrayBufErr.message || arrayBufErr}`);
-        parts.push(`FileReader: ${frErr.name || "Error"}: ${frErr.message || frErr}`);
-        const combined = new Error(parts.join(" | "));
-        combined.name = frErr.name || (arrayBufErr && arrayBufErr.name) || "ReadError";
+        pushErr("FileReader", frErr);
+        const combined = new Error(errors.join(" | "));
+        combined.name = frErr?.name || (seen.size && /NotReadableError/.test([...seen][0]) ? "NotReadableError" : "ReadError");
         throw combined;
       }
     }
@@ -4784,6 +4819,20 @@
         await handlePickedVideoFile(file);
       });
 
+      const anyInput = $("videoFileInputAny");
+      if (anyInput) {
+        anyInput.addEventListener("click", () => { anyInput.value = ""; });
+        anyInput.addEventListener("change", async () => {
+          const file = anyInput.files && anyInput.files[0];
+          if (!file) return;
+          await handlePickedVideoFile(file);
+        });
+      }
+      $("uploadPickFilesAppBtn")?.addEventListener("click", () => {
+        if (anyInput) anyInput.click();
+        else input.click();
+      });
+
       $("replaceVideoBtn").addEventListener("click", () => input.click());
       $("removeVideoBtn").addEventListener("click", clearPendingUpload);
       $("uploadPlayBtn").addEventListener("click", () => vid.play().catch(() => toast("Playback blocked by browser.", "warn")));
@@ -5053,12 +5102,17 @@
         return;
       }
 
-      // Read file bytes FIRST (with FileReader fallback) before creating Blob URL
+      // Read file bytes FIRST (with stream + FileReader fallback) before creating Blob URL
       const snap = await snapshotPickedFile(file, file.type || "video/mp4");
-      // Sniff codec from the owned in-memory Blob if available (immune to Android content:// expiration)
-      const codecSource = snap.cached ? snap.blob : file;
-      const codecInfo = await sniffVideoCodec(codecSource);
-      if (!codecInfo.mime || codecInfo.mime === "application/octet-stream") codecInfo.mime = snap.mime;
+      // Skip redundant header slice read if the file handle already threw NotReadableError
+      let codecInfo;
+      if (snap.notReadable) {
+        codecInfo = { container: snap.mime || "MP4", codec: "Permission blocked (Files App needed)", mime: snap.mime || "video/mp4", browserRisk: false, sniffError: "" };
+      } else {
+        const codecSource = snap.cached ? snap.blob : file;
+        codecInfo = await sniffVideoCodec(codecSource);
+        if (!codecInfo.mime || codecInfo.mime === "application/octet-stream") codecInfo.mime = snap.mime;
+      }
 
       Object.assign(videoDiagnostics, {
         fileName: file.name,
@@ -5071,7 +5125,7 @@
         codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
         sniffError: codecInfo.sniffError || "",
         sourceUrlType: "Pending",
-        metadataStatus: "Loading…",
+        metadataStatus: snap.notReadable ? "Blocked (NotReadableError)" : "Loading…",
         duration: 0,
         resolution: "—",
         playbackError: "",
@@ -5081,10 +5135,13 @@
 
       if (snap.readError) {
         const readHint = snap.notReadable
-          ? `Browser could not read file bytes (${snap.readError}). We kept the original file handle — you can still try playback, tap "Fix Codec (FFmpeg H.264)" to upload directly, or tap Replace to choose a local copy from device storage.`
+          ? `Android Chrome blocked reading "${file.name}" (NotReadableError). This commonly happens on Redmi/MIUI when picking from Gallery/Photo Picker. Tap "Choose from Files App (Fix Android Permission)" above and pick the video from Internal Storage → DCIM, Movies, or Download.`
           : `Warning: Browser had trouble caching the selected file (${snap.readError}). We kept the original file handle for playback and backend upload.`;
         showBox($("uploadErrorBox"), readHint);
-        $("uploadTranscodeBtn")?.classList.remove("hidden");
+        $("uploadPickFilesAppBtn")?.classList.add("btn-primary");
+        $("uploadTranscodeBtn")?.classList.toggle("hidden", !getBackendBase());
+      } else {
+        $("uploadPickFilesAppBtn")?.classList.remove("btn-primary");
       }
 
       if (codecInfo.browserRisk) {
@@ -5106,8 +5163,8 @@
       $("metaSize").textContent = fmtBytes(file.size);
       $("metaType").textContent = `${codecInfo.container} / ${codecInfo.codec}`;
       if ($("metaMime")) $("metaMime").textContent = snap.mime || file.type || "video/mp4";
-      $("metaDuration").textContent = "Loading…";
-      $("metaRes").textContent = "—";
+      $("metaDuration").textContent = snap.notReadable ? "Permission blocked" : "Loading…";
+      $("metaRes").textContent = snap.notReadable ? "Unavailable" : "—";
       $("uploadVideoPreviewCard").classList.remove("hidden");
 
       if (!$("newProjTitle").value.trim()) {
@@ -5127,7 +5184,8 @@
         codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
         backendMediaId: null,
         thumbnailUrl: null,
-        readError: snap.readError || ""
+        readError: snap.readError || "",
+        notReadable: Boolean(snap.notReadable)
       };
 
       videoDiagnostics.sourceUrlType = getVideoSourceType(url);
@@ -5139,6 +5197,7 @@
         if (isFinite(d) && d > 0) {
           clearMetadataTimeout("upload");
           pendingUpload.duration = d;
+          pendingUpload.notReadable = false;
           videoDiagnostics.duration = d;
           $("metaDuration").textContent = fmtTime(d);
         }
@@ -5152,19 +5211,21 @@
         updateDiagnosticsPanels();
       };
 
-      scheduleMetadataTimeout("upload", 6000, () => {
-        if (!pendingUpload || pendingUpload.url !== url || pendingUpload.duration > 0) return;
-        $("metaDuration").textContent = "Unavailable";
-        if (!pendingUpload.width) $("metaRes").textContent = "Unavailable";
-        videoDiagnostics.metadataStatus = "Timeout (browser could not read metadata)";
-        videoDiagnostics.lastEvent = "metadata-timeout";
-        updateDiagnosticsPanels();
-        $("uploadTranscodeBtn")?.classList.remove("hidden");
-        const beNote = getBackendBase()
-          ? 'Tap "Fix Codec (FFmpeg H.264)" to upload and convert this video to playable H.264/AAC MP4.'
-          : 'Connect the FFmpeg backend in Settings or tap Replace to choose a standard H.264 MP4.';
-        showBox($("uploadCodecBox"), `Browser could not read video duration/resolution locally. ${beNote}`);
-      });
+      if (!snap.notReadable) {
+        scheduleMetadataTimeout("upload", 6000, () => {
+          if (!pendingUpload || pendingUpload.url !== url || pendingUpload.duration > 0) return;
+          $("metaDuration").textContent = "Unavailable";
+          if (!pendingUpload.width) $("metaRes").textContent = "Unavailable";
+          videoDiagnostics.metadataStatus = "Timeout (browser could not read metadata)";
+          videoDiagnostics.lastEvent = "metadata-timeout";
+          updateDiagnosticsPanels();
+          $("uploadTranscodeBtn")?.classList.remove("hidden");
+          const beNote = getBackendBase()
+            ? 'Tap "Fix Codec (FFmpeg H.264)" to upload and convert this video to playable H.264/AAC MP4.'
+            : 'Connect the FFmpeg backend in Settings or tap "Choose from Files App".';
+          showBox($("uploadCodecBox"), `Browser could not read video duration/resolution locally. ${beNote}`);
+        });
+      }
 
       // Attach ALL lifecycle listeners BEFORE assigning vid.src / calling vid.load()
       vid.dataset.boundUrl = "";
@@ -5202,17 +5263,24 @@
         onError: () => {
           if (!vid.hasAttribute("src") || !vid.getAttribute("src")) return;
           clearMetadataTimeout("upload");
-          const errMsg = explainMediaError(vid.error);
-          if ($("metaDuration").textContent === "Loading…") $("metaDuration").textContent = "Unavailable";
-          videoDiagnostics.metadataStatus = "Error";
-          videoDiagnostics.playbackError = errMsg;
+          const isPermBlock = Boolean(pendingUpload && pendingUpload.notReadable);
+          if ($("metaDuration").textContent === "Loading…") $("metaDuration").textContent = isPermBlock ? "Permission blocked" : "Unavailable";
+          videoDiagnostics.metadataStatus = isPermBlock ? "Blocked (NotReadableError)" : "Error";
+          videoDiagnostics.playbackError = isPermBlock
+            ? "Browser could not read the selected file handle (permission denied on Android Photo Picker)."
+            : explainMediaError(vid.error);
           videoDiagnostics.lastEvent = "error";
           updateDiagnosticsPanels();
-          $("uploadTranscodeBtn")?.classList.remove("hidden");
-          const beNote = getBackendBase()
-            ? 'Click "Fix Codec (FFmpeg H.264)" below to convert it to playable H.264/AAC MP4.'
-            : 'No FFmpeg backend is connected in Settings yet, so automatic H.264 conversion is unavailable.';
-          showBox($("uploadErrorBox"), `${errMsg} ${beNote}`);
+          if (isPermBlock) {
+            $("uploadPickFilesAppBtn")?.classList.add("btn-primary");
+            showBox($("uploadErrorBox"), `Android Chrome cannot read "${file.name}" (NotReadableError — this is a file-permission issue, NOT a codec error). Tap "Choose from Files App (Fix Android Permission)" above and select the video from Internal Storage → DCIM, Movies, or Download.`);
+          } else {
+            $("uploadTranscodeBtn")?.classList.remove("hidden");
+            const beNote = getBackendBase()
+              ? 'Click "Fix Codec (FFmpeg H.264)" below to convert it to playable H.264/AAC MP4.'
+              : 'No FFmpeg backend is connected in Settings yet, so automatic H.264 conversion is unavailable.';
+            showBox($("uploadErrorBox"), `${videoDiagnostics.playbackError} ${beNote}`);
+          }
         }
       });
       revokeBlobUrlLater(oldBlobUrl);
@@ -8293,10 +8361,7 @@
       });
 
       // Step 1: Upload / Replace & URL
-      // Reset value on click (before picker opens) so Android Chrome keeps active File handles valid
-      $("wsFileInput").addEventListener("click", (e) => { e.target.value = ""; });
-      $("wsFileInput").addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
+      const handleWsSelectedFile = async (file) => {
         if (!file) return;
         const proj = wsEnsureProject();
         const extOk = /\.(mp4|mov|webm|m4v|ogv|ogg|mkv|avi|3gp)$/i.test(file.name);
@@ -8307,7 +8372,10 @@
         }
         clearMetadataTimeout("ws");
         const snap = await snapshotPickedFile(file, file.type || "video/mp4");
-        const codecInfo = await sniffVideoCodec(snap.cached ? snap.blob : file);
+        // Skip redundant header slice read if the file handle already threw NotReadableError
+        const codecInfo = snap.notReadable
+          ? { container: snap.mime || "MP4", codec: "Permission blocked (use Files App)", mime: snap.mime || "video/mp4", browserRisk: false, sniffError: "" }
+          : await sniffVideoCodec(snap.cached ? snap.blob : file);
         const oldBlobUrl = sessionMedia[proj.id]?.url || null;
         const url = URL.createObjectURL(snap.blob || file);
         const mime = snap.mime || file.type || "video/mp4";
@@ -8320,7 +8388,8 @@
           type: mime,
           codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
           readError: snap.readError || "",
-          metadataTimedOut: false
+          notReadable: Boolean(snap.notReadable),
+          metadataTimedOut: Boolean(snap.notReadable)
         };
         proj.backendMediaId = null;
         proj.thumbnailUrl = null;
@@ -8336,7 +8405,7 @@
           codecHint: `${codecInfo.container} / ${codecInfo.codec}`,
           sniffError: codecInfo.sniffError || "",
           sourceUrlType: getVideoSourceType(url),
-          metadataStatus: "Loading…",
+          metadataStatus: snap.notReadable ? "Blocked (NotReadableError)" : "Loading…",
           duration: 0,
           resolution: "—",
           playbackError: "",
@@ -8347,19 +8416,29 @@
           showBox(
             $("wsStep1Notice"),
             snap.notReadable
-              ? `Browser could not read file bytes (${snap.readError}). Original file handle is kept — try playback, click "Fix Codec (FFmpeg H.264)" to convert via backend, or tap Upload / Replace Video to select a local copy.`
+              ? `Android Chrome blocked reading "${file.name}" (NotReadableError — file permission issue, not a codec error). Tap "Choose from Files App" above and pick the video from Internal Storage → DCIM, Movies, or Download.`
               : `Warning: Browser could not cache file in memory (${snap.readError}). Original file handle is kept for playback and upload.`
           );
-          $("wsTranscodeBtn").classList.remove("hidden");
+          if (snap.notReadable) {
+            $("wsPickFilesAppBtn")?.classList.remove("hidden");
+            $("wsPickFilesAppBtn")?.classList.add("btn-primary");
+            hideBox($("wsCodecNotice"));
+          } else {
+            $("wsPickFilesAppBtn")?.classList.remove("btn-primary");
+          }
         } else {
           hideBox($("wsStep1Notice"));
+          $("wsPickFilesAppBtn")?.classList.add("hidden");
+          $("wsPickFilesAppBtn")?.classList.remove("btn-primary");
         }
         if (codecInfo.browserRisk) {
           showBox($("wsCodecNotice"), `Detected ${codecInfo.container} / ${codecInfo.codec}. If playback fails, click "Fix Codec (FFmpeg H.264)" to convert via backend to H.264/AAC MP4.`);
           $("wsTranscodeBtn").classList.remove("hidden");
-        } else {
+        } else if (!snap.notReadable) {
           hideBox($("wsCodecNotice"));
-          $("wsTranscodeBtn").classList.toggle("hidden", !(getBackendBase() || snap.readError));
+          $("wsTranscodeBtn").classList.toggle("hidden", !getBackendBase());
+        } else {
+          $("wsTranscodeBtn").classList.toggle("hidden", !getBackendBase());
         }
         wsLastAutoMediaUrl = null;
         $("wsOrigVideo").dataset.boundUrl = "";
@@ -8369,20 +8448,41 @@
         updateDiagnosticsPanels();
         revokeBlobUrlLater(oldBlobUrl);
 
-        scheduleMetadataTimeout("ws", 6000, () => {
-          const cur = sessionMedia[proj.id];
-          if (!cur || cur.url !== url || cur.duration > 0) return;
-          cur.metadataTimedOut = true;
-          videoDiagnostics.metadataStatus = "Timeout (browser could not read metadata)";
-          videoDiagnostics.lastEvent = "ws:metadata-timeout";
-          updateDiagnosticsPanels();
-          wsRenderStep1();
-          $("wsTranscodeBtn").classList.remove("hidden");
-          const beNote = getBackendBase()
-            ? 'Click "Fix Codec (FFmpeg H.264)" to upload and convert it to playable H.264/AAC MP4.'
-            : 'Connect the FFmpeg backend in Settings or tap Upload / Replace Video to pick a standard H.264 MP4.';
-          showBox($("wsCodecNotice"), `Browser could not read duration/resolution locally. ${beNote}`);
+        if (!snap.notReadable) {
+          scheduleMetadataTimeout("ws", 6000, () => {
+            const cur = sessionMedia[proj.id];
+            if (!cur || cur.url !== url || cur.duration > 0) return;
+            cur.metadataTimedOut = true;
+            videoDiagnostics.metadataStatus = "Timeout (browser could not read metadata)";
+            videoDiagnostics.lastEvent = "ws:metadata-timeout";
+            updateDiagnosticsPanels();
+            wsRenderStep1();
+            $("wsTranscodeBtn").classList.remove("hidden");
+            const beNote = getBackendBase()
+              ? 'Click "Fix Codec (FFmpeg H.264)" to upload and convert it to playable H.264/AAC MP4.'
+              : 'Connect the FFmpeg backend in Settings or tap "Choose from Files App".';
+            showBox($("wsCodecNotice"), `Browser could not read duration/resolution locally. ${beNote}`);
+          });
+        }
+      };
+
+      // Reset value on click (before picker opens) so Android Chrome keeps active File handles valid
+      $("wsFileInput").addEventListener("click", (e) => { e.target.value = ""; });
+      $("wsFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) await handleWsSelectedFile(file);
+      });
+      const wsAnyInput = $("wsFileInputAny");
+      if (wsAnyInput) {
+        wsAnyInput.addEventListener("click", (e) => { e.target.value = ""; });
+        wsAnyInput.addEventListener("change", async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) await handleWsSelectedFile(file);
         });
+      }
+      $("wsPickFilesAppBtn")?.addEventListener("click", () => {
+        if (wsAnyInput) wsAnyInput.click();
+        else $("wsFileInput").click();
       });
 
       const applyWsOrigMeta = (eventName) => {
@@ -8394,6 +8494,7 @@
         if (isFinite(d) && d > 0) {
           clearMetadataTimeout("ws");
           media.duration = d;
+          media.notReadable = false;
           media.metadataTimedOut = false;
           videoDiagnostics.duration = d;
         }
@@ -8449,18 +8550,30 @@
         if (!v.hasAttribute("src") || !v.getAttribute("src")) return;
         clearMetadataTimeout("ws");
         const media = getActiveSessionMedia();
+        const isPermBlock = Boolean(media && media.notReadable);
         if (media && media.duration <= 0) media.metadataTimedOut = true;
-        const errMsg = explainMediaError(v.error);
-        videoDiagnostics.metadataStatus = "Error";
+        const errMsg = isPermBlock
+          ? "Android Chrome could not read this file handle (permission denied — not a codec error)."
+          : explainMediaError(v.error);
+        videoDiagnostics.metadataStatus = isPermBlock ? "Blocked (NotReadableError)" : "Error";
         videoDiagnostics.playbackError = errMsg;
         videoDiagnostics.lastEvent = "ws:error";
         updateDiagnosticsPanels();
         wsRenderStep1();
-        const beNote = getBackendBase()
-          ? 'Click "Fix Codec (FFmpeg H.264)" to convert automatically.'
-          : 'No FFmpeg backend is connected in Settings yet (cannot auto-convert in offline/GitHub Pages mode).';
-        showBox($("wsCodecNotice"), `${errMsg} ${beNote}`);
-        $("wsTranscodeBtn").classList.remove("hidden");
+        if (isPermBlock) {
+          // Keep one clear actionable notice instead of stacking a misleading MEDIA_ERR_SRC_NOT_SUPPORTED codec warning
+          hideBox($("wsCodecNotice"));
+          $("wsPickFilesAppBtn")?.classList.remove("hidden");
+          $("wsPickFilesAppBtn")?.classList.add("btn-primary");
+          $("wsStep1Notice").className = "notice warn";
+          showBox($("wsStep1Notice"), `Android Chrome cannot read "${media?.name || "this file"}" (NotReadableError — permission error, NOT a codec error). Tap "Choose from Files App" above and pick the video from Internal Storage → DCIM, Movies, or Download.`);
+        } else {
+          const beNote = getBackendBase()
+            ? 'Click "Fix Codec (FFmpeg H.264)" to convert automatically.'
+            : 'No FFmpeg backend is connected in Settings yet (cannot auto-convert in offline/GitHub Pages mode).';
+          showBox($("wsCodecNotice"), `${errMsg} ${beNote}`);
+          $("wsTranscodeBtn").classList.remove("hidden");
+        }
       });
 
       $("wsLoadUrlBtn").addEventListener("click", async () => {
@@ -9142,11 +9255,11 @@
       $("wsOrigEmpty").classList.toggle("hidden", Boolean(media));
       $("wsMetaName").textContent = media ? media.name : (proj?.videoMeta?.name || "—");
       const durVal = media?.duration || proj?.videoMeta?.duration || 0;
-      $("wsMetaDur").textContent = durVal > 0 ? fmtTime(durVal) : (media ? (media.metadataTimedOut ? "Unavailable" : "Loading…") : "00:00");
+      $("wsMetaDur").textContent = durVal > 0 ? fmtTime(durVal) : (media ? (media.notReadable ? "Permission blocked" : (media.metadataTimedOut ? "Unavailable" : "Loading…")) : "00:00");
       $("wsMetaSize").textContent = fmtBytes(media?.size || proj?.videoMeta?.size || 0);
       const wVal = media?.width || proj?.videoMeta?.width || 0;
       const hVal = media?.height || proj?.videoMeta?.height || 0;
-      $("wsMetaRes").textContent = wVal ? `${wVal}×${hVal}` : (media?.metadataTimedOut ? "Unavailable" : "—");
+      $("wsMetaRes").textContent = wVal ? `${wVal}×${hVal}` : ((media?.metadataTimedOut || media?.notReadable) ? "Unavailable" : "—");
       $("wsMetaCodec").textContent = `${media?.codecHint || proj?.videoMeta?.codecHint || "—"}${media?.type ? ` (${media.type})` : ""}`;
       $("wsMetaSource").textContent = media?.isTranscoded ? "Converted H.264 MP4" : (media?.isRemote || proj?.sourceUrl ? "URL / Backend" : (media?.cachedBlob ? "Local (Memory-Safe)" : "Local File"));
       const thumb = $("wsThumbImg");
@@ -9345,6 +9458,9 @@
         };
       }
       if (media && media.url) {
+        if (media.notReadable) {
+          return { media: null, label: "File blocked (choose via Files App)", isProcessed: false };
+        }
         return {
           media,
           label: media.isTranscoded ? "Converted H.264 MP4" : (media.isRemote ? "Backend Video" : "Original Uploaded Video"),
