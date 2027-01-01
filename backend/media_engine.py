@@ -620,7 +620,7 @@ def write_ass_karaoke(
             parts: List[str] = []
             if words_meta:
                 for w_item in words_meta:
-                    w_txt = str(w_item.get("word", "")).strip()
+                    w_txt = str(w_item.get("text") or w_item.get("word") or "").strip()
                     if not w_txt:
                         continue
                     ws = float(w_item.get("start", cs))

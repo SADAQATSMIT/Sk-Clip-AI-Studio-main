@@ -377,28 +377,45 @@ def analyze_project(req: AnalyzeRequest) -> Dict[str, Any]:
     transcript_engine = "none"
 
     if has_pkg("faster_whisper"):
-        from faster_whisper import WhisperModel  # type: ignore
-        model_name = os.getenv("SK_WHISPER_MODEL", "base")
-        model = WhisperModel(model_name, compute_type="int8")
-        lang_code = None if req.sourceLanguage in ("Auto", "", None) else LANG_ISO.get(req.sourceLanguage)
-        segments, w_info = model.transcribe(str(src), language=lang_code, word_timestamps=True)
-        detected_lang = getattr(w_info, "language", None)
-        transcript_engine = f"faster-whisper ({model_name})"
-        for seg in segments:
-            words = [
-                {"word": w.word.strip(), "start": round(w.start, 2), "end": round(w.end, 2)}
-                for w in (getattr(seg, "words", None) or [])
-                if w.word and w.word.strip()
-            ]
-            cues.append({
-                "id": f"cue_{uuid.uuid4().hex[:8]}",
-                "start": round(float(seg.start), 2),
-                "end": round(float(seg.end), 2),
-                "text": seg.text.strip(),
-                "words": words,
-            })
+        try:
+            from faster_whisper import WhisperModel  # type: ignore
+            model_name = os.getenv("SK_WHISPER_MODEL", "base")
+            model = WhisperModel(model_name, compute_type="int8")
+            lang_code = None if req.sourceLanguage in ("Auto", "", None) else LANG_ISO.get(req.sourceLanguage)
+            segments, w_info = model.transcribe(str(src), language=lang_code, word_timestamps=True)
+            detected_lang = getattr(w_info, "language", None)
+            transcript_engine = f"faster-whisper ({model_name})"
+            for seg in segments:
+                words = [
+                    {"word": w.word.strip(), "text": w.word.strip(), "start": round(w.start, 2), "end": round(w.end, 2)}
+                    for w in (getattr(seg, "words", None) or [])
+                    if w.word and w.word.strip()
+                ]
+                cues.append({
+                    "id": f"cue_{uuid.uuid4().hex[:8]}",
+                    "start": round(float(seg.start), 2),
+                    "end": round(float(seg.end), 2),
+                    "text": seg.text.strip(),
+                    "words": words,
+                })
+        except Exception as exc:
+            transcript_engine = f"error: {type(exc).__name__}"
+            whisper_err = str(exc)[:300]
+        else:
+            whisper_err = ""
+    else:
+        whisper_err = ""
 
     clips = detect_energy_highlights(src, req.clipCount, req.targetDurationSec) if tool_available("ffprobe") else []
+    note_msg = (
+        "Real transcription complete."
+        if transcript_engine.startswith("faster-whisper")
+        else (
+            f"Whisper transcription failed ({whisper_err}); returned duration/energy segments only."
+            if whisper_err
+            else "faster-whisper is not installed; returned duration-based segments with no fake AI scores."
+        )
+    )
     return {
         "mediaId": req.mediaId,
         "mediaInfo": info,
@@ -406,11 +423,7 @@ def analyze_project(req: AnalyzeRequest) -> Dict[str, Any]:
         "transcriptEngine": transcript_engine,
         "cues": cues,
         "clips": clips,
-        "note": (
-            "Real transcription complete."
-            if transcript_engine != "none"
-            else "faster-whisper is not installed; returned duration-based segments with no fake AI scores."
-        ),
+        "note": note_msg,
     }
 
 
@@ -507,12 +520,15 @@ def render_clips(req: RenderClipsRequest) -> Dict[str, Any]:
                         ws = float(w_item.get("start", cs))
                         we = float(w_item.get("end", ws + 0.2))
                         if we > clip.start and ws < clip.end:
-                            shifted_words.append({
-                                "word": w_item.get("word", ""),
-                                "start": max(0.0, ws - clip.start),
-                                "end": min(clip.end - clip.start, we - clip.start),
-                                "color": w_item.get("color"),
-                            })
+                            w_tok = str(w_item.get("text") or w_item.get("word") or "").strip()
+                            if w_tok:
+                                shifted_words.append({
+                                    "word": w_tok,
+                                    "text": w_tok,
+                                    "start": max(0.0, ws - clip.start),
+                                    "end": min(clip.end - clip.start, we - clip.start),
+                                    "color": w_item.get("color"),
+                                })
                     shifted.append({
                         "start": max(0.0, cs - clip.start),
                         "end": min(clip.end - clip.start, ce - clip.start),
@@ -641,11 +657,19 @@ async def translate_text(req: TranslateRequest) -> Dict[str, Any]:
         return {"translatedText": translated, "provider": "gemini"}
 
     if has_pkg("deep_translator"):
-        from deep_translator import GoogleTranslator  # type: ignore
-        src_iso = "auto" if req.sourceLanguage in ("Auto", "", None) else LANG_ISO.get(req.sourceLanguage, "auto")
-        tgt_iso = LANG_ISO.get(req.targetLanguage, "ur")
-        translated = GoogleTranslator(source=src_iso, target=tgt_iso).translate(req.text)
-        return {"translatedText": translated, "provider": "deep-translator"}
+        try:
+            from deep_translator import GoogleTranslator  # type: ignore
+            src_iso = "auto" if req.sourceLanguage in ("Auto", "", None) else LANG_ISO.get(req.sourceLanguage, "auto")
+            tgt_iso = LANG_ISO.get(req.targetLanguage, "ur")
+            translated = GoogleTranslator(source=src_iso, target=tgt_iso).translate(req.text)
+            if not translated:
+                raise RuntimeError("Empty translation returned by provider.")
+            return {"translatedText": translated, "provider": "deep-translator"}
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Translation provider failed ({type(exc).__name__}: {str(exc)[:200]}). Set GEMINI_API_KEY in Railway env for reliable translation.",
+            ) from exc
 
     raise HTTPException(
         status_code=503,

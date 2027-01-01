@@ -3382,12 +3382,12 @@
               </div>
 
               <div class="card stack">
-                <h3 class="card-title">Future Backend Connection</h3>
+                <h3 class="card-title">Backend Connection (Railway FastAPI)</h3>
                 <div class="field">
-                  <label for="setBackendUrl">FastAPI / FFmpeg Backend Base URL (Optional)</label>
-                  <input class="input mono" id="setBackendUrl" placeholder="https://api.yourdomain.com" />
+                  <label for="setBackendUrl">FastAPI / FFmpeg Backend Base URL</label>
+                  <input class="input mono" id="setBackendUrl" placeholder="https://sk-clip-ai-studio-main-production.up.railway.app" />
                 </div>
-                <div class="muted small">Do not enter private API keys into frontend HTML/JS. When your backend is deployed, it will securely manage Whisper, translation models, TTS, and FFmpeg rendering server-side.</div>
+                <div class="muted small">Pre-configured to your Railway FastAPI backend. Do not enter private API keys into frontend HTML/JS; Whisper, translation, Edge-TTS, yt-dlp, and FFmpeg run server-side.</div>
                 <button class="btn btn-outline-cyan" id="testBackendBtn">Test Backend &amp; Check Services</button>
                 <div class="notice hidden" id="backendTestBox"></div>
                 <div class="service-grid" id="backendServicesGrid"></div>
@@ -3528,12 +3528,13 @@
     // =========================================================
     // 2. APPLICATION STATE
     // =========================================================
+    const DEFAULT_BACKEND_URL = "https://sk-clip-ai-studio-main-production.up.railway.app";
     const defaultSettings = {
       creatorName: "SK Creator",
       defaultSourceLang: "English",
       defaultTargetLang: "Urdu",
       neonGlow: true,
-      backendUrl: "",
+      backendUrl: DEFAULT_BACKEND_URL,
       sidebarCollapsed: false
     };
 
@@ -4111,7 +4112,12 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed.settings) state.settings = { ...defaultSettings, ...parsed.settings };
+        if (parsed.settings) {
+          state.settings = { ...defaultSettings, ...parsed.settings };
+          if (!String(state.settings.backendUrl || "").trim()) {
+            state.settings.backendUrl = DEFAULT_BACKEND_URL;
+          }
+        }
         if (Array.isArray(parsed.projects)) state.projects = parsed.projects;
         if (Array.isArray(parsed.exportedHistory)) state.exportedHistory = parsed.exportedHistory;
         if (Array.isArray(parsed.userCaptionPresets)) state.userCaptionPresets = parsed.userCaptionPresets;
@@ -4547,7 +4553,8 @@
     }
 
     function getBackendBase() {
-      return (state.settings.backendUrl || "").trim().replace(/\/+$/, "");
+      const raw = (state.settings.backendUrl || "").trim();
+      return raw.replace(/\/+$/, "");
     }
 
     // =========================================================
@@ -5084,20 +5091,32 @@
         });
       });
 
-      $("runAiClipperBtn").addEventListener("click", () => {
-        const url = (state.settings.backendUrl || "").trim();
+      $("runAiClipperBtn").addEventListener("click", async () => {
         const box = $("aiClipperStatusBox");
-        if (!url) {
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
           showBox(
             box,
-            "AI Viral Detection is not connected yet. No fake clips or viral scores were created. Configure your FastAPI backend URL in Settings, or use the Manual Clip Cutter below right now."
+            "AI Viral Detection is not connected. Configure your FastAPI backend URL in Settings, or use the Manual Clip Cutter below."
           );
-          toast("Backend not connected — use Manual Clip Cutter below.", "warn");
-        } else {
-          showBox(
-            box,
-            `Backend URL "${url}" is saved, but live upload/AI polling requires CORS-enabled /api/v1/projects/analyze and /api/v1/clips/render endpoints on your server. Your request payload is ready below.`
-          );
+          toast("Backend not connected — configure URL in Settings.", "warn");
+          return;
+        }
+        const btn = $("runAiClipperBtn");
+        btn.disabled = true;
+        box.className = "notice";
+        showBox(box, "Sending video to Railway backend for Whisper transcription & highlight detection…");
+        try {
+          const res = await wsRunAnalyzeBackend(box);
+          if (res && res.ok) {
+            renderClipperView();
+            toast(`Detected ${res.count || 0} clip(s) from backend.`);
+          } else {
+            toast(res?.error || "Backend analysis failed.", "error");
+          }
+        } finally {
+          btn.disabled = false;
         }
       });
 
@@ -5593,8 +5612,17 @@
       const tokens = String(cue.text || "").trim().split(/\s+/).filter(Boolean);
       if (!tokens.length) { cue.words = []; return cue.words; }
       const existing = Array.isArray(cue.words) ? cue.words : [];
-      const matchesTokens = existing.length === tokens.length && existing.every((w, i) => String(w?.text || "").trim() === tokens[i]);
-      if (matchesTokens) return cue.words;
+      const getTok = (w) => String(w?.text ?? w?.word ?? "").trim();
+      const matchesTokens = existing.length === tokens.length && existing.every((w, i) => getTok(w) === tokens[i]);
+      if (matchesTokens) {
+        cue.words = existing.map(w => ({
+          text: getTok(w),
+          start: Number(w.start) || 0,
+          end: Math.max((Number(w.start) || 0) + 0.05, Number(w.end) || (Number(w.start) || 0) + 0.25),
+          color: w.color || ""
+        }));
+        return cue.words;
+      }
       const start = Number(cue.start) || 0;
       const end = Math.max(start + 0.1, Number(cue.end) || start + 2);
       const step = (end - start) / tokens.length;
@@ -5602,7 +5630,7 @@
         text: tok,
         start: Number((start + i * step).toFixed(2)),
         end: Number((start + (i + 1) * step).toFixed(2)),
-        color: (existing[i] && existing[i].text === tok && existing[i].color) ? existing[i].color : ""
+        color: (existing[i] && getTok(existing[i]) === tok && existing[i].color) ? existing[i].color : ""
       }));
       return cue.words;
     }
@@ -6462,20 +6490,108 @@
         });
       });
 
-      $("runTranslateBtn").addEventListener("click", () => {
-        showBox(
-          $("translatorStatusBox"),
-          "Speech translation backend is not connected yet. No fake translated text was produced. You can paste text manually on the right to preview voice playback and captions."
-        );
-        toast("Translation backend not connected yet.", "warn");
+      $("runTranslateBtn").addEventListener("click", async () => {
+        const box = $("translatorStatusBox");
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
+          showBox(box, "Backend not connected. Set your FastAPI backend URL in Settings.");
+          toast("Translation backend not connected.", "warn");
+          return;
+        }
+        const text = $("trSourceText").value.trim() || (getActiveProject()?.cues || []).map(c => c.text).join(" ");
+        if (!text) {
+          box.className = "notice warn";
+          showBox(box, "Enter source text on the left (or run Whisper transcription first).");
+          return;
+        }
+        const btn = $("runTranslateBtn");
+        const targetLang = $("trTargetLang").value;
+        const sourceLang = $("trAutoDetect").checked ? "Auto" : $("trSourceLang").value;
+        btn.disabled = true;
+        box.className = "notice";
+        showBox(box, `Translating to ${targetLang} via Railway backend…`);
+        try {
+          const res = await fetch(`${base}/api/v1/translate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, sourceLanguage: sourceLang, targetLanguage: targetLang })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          $("trTargetText").value = data.translatedText || "";
+          $("trTargetText").dir = RTL_LANGS.includes(targetLang) ? "rtl" : "ltr";
+          const proj = ensureProject();
+          proj.sourceLang = $("trSourceLang").value;
+          proj.targetLang = targetLang;
+          proj.translation = {
+            ...(proj.translation || {}),
+            sourceText: text,
+            targetText: data.translatedText || "",
+            autoDetect: $("trAutoDetect").checked,
+            voiceGender: $("trVoiceGender").value,
+            voiceStyle: $("trVoiceStyle").value,
+            voiceSpeed: Number($("trVoiceSpeed").value),
+            originalAudioMix: Number($("trOrigAudioVol").value)
+          };
+          saveState();
+          box.className = "notice success";
+          showBox(box, `Translated via ${data.provider || "backend"}.`);
+          toast("Translation complete!");
+        } catch (err) {
+          box.className = "notice error";
+          showBox(box, `Translation failed: ${err.message}`);
+          toast(`Translation failed: ${err.message}`, "error");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
-      $("runDubbingBtn").addEventListener("click", () => {
-        showBox(
-          $("translatorStatusBox"),
-          "Neural AI voice-over dubbing requires your backend TTS + FFmpeg service. Use 'Test Browser Speech' to preview pacing locally."
-        );
-        toast("AI dubbing backend not connected yet.", "warn");
+      $("runDubbingBtn").addEventListener("click", async () => {
+        const box = $("translatorStatusBox");
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
+          showBox(box, "Neural AI voice-over dubbing requires your FastAPI backend URL in Settings.");
+          toast("Backend not connected.", "warn");
+          return;
+        }
+        const text = $("trTargetText").value.trim() || $("trSourceText").value.trim();
+        if (!text) {
+          box.className = "notice warn";
+          showBox(box, "Translate or enter script text first before generating voice-over audio.");
+          return;
+        }
+        const btn = $("runDubbingBtn");
+        const targetLang = $("trTargetLang").value;
+        const gender = $("trVoiceGender").value;
+        const rate = Number($("trVoiceSpeed").value) || 1.0;
+        btn.disabled = true;
+        box.className = "notice";
+        showBox(box, `Generating ${targetLang} (${gender}) neural voice via Edge-TTS…`);
+        try {
+          const res = await fetch(`${base}/api/v1/tts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, language: targetLang, gender, rate, pitch: 1.0 })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          const proj = ensureProject();
+          proj.dubAudioMediaId = data.mediaId;
+          proj.dubAudioUrl = `${base}${data.audioUrl}`;
+          saveState();
+          box.className = "notice success";
+          box.innerHTML = `<div>Generated neural dubbing audio (<b>${esc(data.voice || "edge-tts")}</b>, ${fmtBytes(data.size || 0)}). Ready for video export mixing in Workspace!</div>
+            <audio controls src="${esc(proj.dubAudioUrl)}" style="width:100%;height:38px;margin-top:8px;"></audio>`;
+          toast("Neural voice-over generated!");
+        } catch (err) {
+          box.className = "notice error";
+          showBox(box, `Neural dubbing failed: ${err.message}`);
+          toast(`Neural dubbing failed: ${err.message}`, "error");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       $("trSaveBtn").addEventListener("click", () => {
@@ -6633,9 +6749,53 @@
         toast("Voice-over script saved.");
       });
 
-      $("voGenerateNeuralBtn").addEventListener("click", () => {
-        showBox($("voStatusBox"), "Studio neural AI voice-over generation is not connected yet. Connect your Python FastAPI TTS backend in Settings.");
-        toast("Backend neural TTS not connected yet.", "warn");
+      $("voGenerateNeuralBtn").addEventListener("click", async () => {
+        const box = $("voStatusBox");
+        const base = getBackendBase();
+        if (!base) {
+          box.className = "notice warn";
+          showBox(box, "Studio neural AI voice-over generation requires your FastAPI TTS backend URL in Settings.");
+          toast("Backend not connected.", "warn");
+          return;
+        }
+        const text = $("voScript").value.trim();
+        if (!text) {
+          box.className = "notice warn";
+          showBox(box, "Enter a voice-over script first.");
+          return;
+        }
+        const proj = ensureProject();
+        const lang = $("voLanguage").value;
+        const rate = Number($("voRate").value) || 1.0;
+        const pitch = Math.max(0.5, Math.min(1.5, Number($("voPitch").value) || 1.0));
+        const gender = proj?.translation?.voiceGender || "male";
+        const btn = $("voGenerateNeuralBtn");
+        btn.disabled = true;
+        box.className = "notice";
+        showBox(box, `Synthesizing ${lang} neural voice via Railway Edge-TTS…`);
+        try {
+          const res = await fetch(`${base}/api/v1/tts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, language: lang, gender, rate, pitch })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          proj.dubAudioMediaId = data.mediaId;
+          proj.dubAudioUrl = `${base}${data.audioUrl}`;
+          proj.voiceOver = { script: text, personaId: selectedPersonaId, language: lang, rate, pitch };
+          saveState();
+          box.className = "notice success";
+          box.innerHTML = `<div>Studio neural audio ready (<b>${esc(data.voice || "edge-tts")}</b>, ${fmtBytes(data.size || 0)}).</div>
+            <audio controls src="${esc(proj.dubAudioUrl)}" style="width:100%;height:38px;margin-top:8px;"></audio>`;
+          toast("Studio neural audio generated!");
+        } catch (err) {
+          box.className = "notice error";
+          showBox(box, `Neural TTS failed: ${err.message}`);
+          toast(`Neural TTS failed: ${err.message}`, "error");
+        } finally {
+          btn.disabled = false;
+        }
       });
     }
 
@@ -6734,6 +6894,13 @@
           `, () => {
             $("mCancelBtn").onclick = closeModal;
             $("mConfirmDelBtn").onclick = () => {
+              const base = getBackendBase();
+              if (base && p.backendMediaId) {
+                fetch(`${base}/api/v1/media/${encodeURIComponent(p.backendMediaId)}`, { method: "DELETE" }).catch(() => {});
+              }
+              if (base && p.dubAudioMediaId) {
+                fetch(`${base}/api/v1/media/${encodeURIComponent(p.dubAudioMediaId)}`, { method: "DELETE" }).catch(() => {});
+              }
               if (sessionMedia[id] && sessionMedia[id].url) URL.revokeObjectURL(sessionMedia[id].url);
               delete sessionMedia[id];
               (p.clips || []).forEach(c => {
@@ -7554,70 +7721,7 @@
         toast("Settings saved.");
       });
 
-      $("testBackendBtn").addEventListener("click", async () => {
-        const base = $("setBackendUrl").value.trim().replace(/\/+$/, "");
-        const box = $("backendTestBox");
-        const grid = $("backendServicesGrid");
-        grid.innerHTML = "";
-        if (!base || !/^https?:\/\//i.test(base)) {
-          box.className = "notice error";
-          showBox(box, "Enter a valid http:// or https:// backend URL first.");
-          updateDiagnosticsPanels();
-          return;
-        }
-        state.settings.backendUrl = base;
-        saveState();
-        if (window.location.protocol === "https:" && /^http:\/\//i.test(base)) {
-          backendServices = null;
-          backendEncoders = null;
-          box.className = "notice error";
-          box.textContent = "Blocked by Chrome (Mixed Content): an https:// site (like GitHub Pages) cannot call an http:// backend. Deploy /backend/ with HTTPS and paste the https:// URL here.";
-          syncBackendBadge();
-          return;
-        }
-        showBox(box, `Checking ${base}/health…`);
-        try {
-          const res = await fetch(`${base}/health`, { method: "GET" });
-          if (res.ok) {
-            const data = await res.json().catch(() => ({}));
-            backendServices = data.services || {};
-            backendEncoders = data.encoders || null;
-            box.className = "notice success";
-            box.textContent = `Connected! Backend v${data.version || "?"} online.`;
-            const labels = {
-              ffmpeg: "FFmpeg",
-              ffprobe: "ffprobe",
-              yt_dlp: "yt-dlp (URL)",
-              faster_whisper: "Whisper STT",
-              edge_tts: "Edge-TTS",
-              deep_translator: "Translator",
-              gemini_translate: "Gemini Translate"
-            };
-            const encBadges = backendEncoders
-              ? Object.entries({ libx264: "H.264", libx265: "H.265", "libvpx-vp9": "VP9", libvpx: "VP8", gif: "GIF" })
-                  .map(([k, lbl]) => `<span class="status-chip ${backendEncoders[k] ? "ok" : ""}"><span class="dot"></span>${esc(lbl)}: ${backendEncoders[k] ? "Ready" : "Off"}</span>`)
-                  .join("")
-              : "";
-            grid.innerHTML = Object.entries(labels).map(([k, lbl]) => {
-              const up = Boolean(backendServices[k]);
-              return `<span class="status-chip ${up ? "ok" : ""}"><span class="dot"></span>${esc(lbl)}: ${up ? "Ready" : "Unavailable"}</span>`;
-            }).join("") + encBadges;
-            syncBackendBadge();
-          } else {
-            backendServices = null;
-            backendEncoders = null;
-            box.className = "notice warn";
-            box.textContent = `Server reached, returned HTTP ${res.status}. Verify /health endpoint.`;
-            syncBackendBadge();
-          }
-        } catch (err) {
-          backendServices = null;
-          backendEncoders = null;
-          box.className = "notice error";
-          box.textContent = "Could not connect to backend (CORS blocked, HTTPS certificate invalid, or server offline). Frontend continues working locally.";
-          syncBackendBadge();
-        }
-      });
+      $("testBackendBtn").addEventListener("click", () => checkBackendHealth({ silent: false }));
 
       $("exportBackupBtn").addEventListener("click", () => {
         const data = localStorage.getItem(STORAGE_KEY) || JSON.stringify(state);
@@ -7731,11 +7835,112 @@
       });
     }
 
+    async function checkBackendHealth(opts = {}) {
+      const silent = Boolean(opts.silent);
+      const inputEl = $("setBackendUrl");
+      const rawUrl = (!silent && inputEl ? inputEl.value : state.settings.backendUrl || "").trim().replace(/\/+$/, "");
+      const box = $("backendTestBox");
+      const grid = $("backendServicesGrid");
+      if (!silent && grid) grid.innerHTML = "";
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        backendServices = null;
+        backendEncoders = null;
+        if (!silent && box) {
+          box.className = "notice error";
+          showBox(box, "Enter a valid http:// or https:// backend URL first.");
+        }
+        syncBackendBadge();
+        return false;
+      }
+      if (!silent) {
+        state.settings.backendUrl = rawUrl;
+        saveState();
+      }
+      if (window.location.protocol === "https:" && /^http:\/\//i.test(rawUrl)) {
+        backendServices = null;
+        backendEncoders = null;
+        if (box && !silent) {
+          box.className = "notice error";
+          box.textContent = "Blocked by Chrome (Mixed Content): an https:// site cannot call an http:// backend. Use an https:// URL.";
+        }
+        syncBackendBadge();
+        return false;
+      }
+      if (!silent && box) showBox(box, `Checking ${rawUrl}/health…`);
+      try {
+        const res = await fetch(`${rawUrl}/health`, { method: "GET" });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          backendServices = data.services || {};
+          backendEncoders = data.encoders || null;
+          if (box) {
+            box.className = "notice success";
+            box.textContent = `Connected! Backend v${data.version || "?"} online.`;
+            box.classList.remove("hidden");
+          }
+          if (grid) {
+            const labels = {
+              ffmpeg: "FFmpeg",
+              ffprobe: "ffprobe",
+              yt_dlp: "yt-dlp (URL)",
+              faster_whisper: "Whisper STT",
+              edge_tts: "Edge-TTS",
+              deep_translator: "Translator",
+              gemini_translate: "Gemini Translate"
+            };
+            const encBadges = backendEncoders
+              ? Object.entries({ libx264: "H.264", libx265: "H.265", "libvpx-vp9": "VP9", libvpx: "VP8", gif: "GIF" })
+                  .map(([k, lbl]) => `<span class="status-chip ${backendEncoders[k] ? "ok" : ""}"><span class="dot"></span>${esc(lbl)}: ${backendEncoders[k] ? "Ready" : "Off"}</span>`)
+                  .join("")
+              : "";
+            grid.innerHTML = Object.entries(labels).map(([k, lbl]) => {
+              const up = Boolean(backendServices[k]);
+              return `<span class="status-chip ${up ? "ok" : ""}"><span class="dot"></span>${esc(lbl)}: ${up ? "Ready" : "Unavailable"}</span>`;
+            }).join("") + encBadges;
+          }
+          syncBackendBadge();
+          return true;
+        } else {
+          backendServices = null;
+          backendEncoders = null;
+          if (!silent && box) {
+            box.className = "notice warn";
+            box.textContent = `Server reached, returned HTTP ${res.status}. Verify /health endpoint.`;
+            box.classList.remove("hidden");
+          }
+          syncBackendBadge();
+          return false;
+        }
+      } catch (err) {
+        backendServices = null;
+        backendEncoders = null;
+        if (!silent && box) {
+          box.className = "notice error";
+          box.textContent = "Could not connect to backend (CORS blocked, HTTPS certificate invalid, or server offline). Frontend continues working locally.";
+          box.classList.remove("hidden");
+        }
+        syncBackendBadge();
+        return false;
+      }
+    }
+
     async function wsEnsureBackendMediaId(proj, statusEl, progressFn) {
       const base = getBackendBase();
       if (!base) throw new Error("No backend URL configured in Settings.");
-      if (proj.backendMediaId) return proj.backendMediaId;
       const media = sessionMedia[proj.id];
+      if (proj.backendMediaId) {
+        try {
+          const probeRes = await fetch(`${base}/api/v1/media/${encodeURIComponent(proj.backendMediaId)}/probe`, { method: "GET" });
+          if (probeRes.ok) return proj.backendMediaId;
+          if (probeRes.status === 404 && media) {
+            proj.backendMediaId = null;
+          } else {
+            return proj.backendMediaId;
+          }
+        } catch (_) {
+          if (!media) return proj.backendMediaId;
+        }
+      }
       if (!media) throw new Error("Upload a video in Step 1 first.");
       const bytes = await readMediaAsUint8Array(media);
       const safeMime = (media.type && media.type.startsWith("video/")) ? media.type : guessMimeFromFilename(media.name);
@@ -8369,8 +8574,8 @@
       updateExportFormatUi("wsExpFormat", "wsExportFormatBadge", "wsExportFormatNote");
     }
 
-    async function wsRunAnalyzeBackend() {
-      const box = $("wsStep2Notice");
+    async function wsRunAnalyzeBackend(customBox) {
+      const box = (customBox && customBox.classList) ? customBox : $("wsStep2Notice");
       const base = getBackendBase();
       if (!base) {
         box.className = "notice warn";
@@ -8406,8 +8611,24 @@
           });
         }
         if (Array.isArray(data.cues) && data.cues.length) {
-          proj.cues = data.cues;
-          proj.translation.sourceText = data.cues.map(c => c.text).join(" ");
+          proj.cues = data.cues.map(cue => {
+            const normCue = {
+              id: cue.id || uid("cue"),
+              start: Number(cue.start) || 0,
+              end: Number(cue.end) || 0,
+              text: String(cue.text || "").trim(),
+              words: Array.isArray(cue.words)
+                ? cue.words.map(w => ({
+                    text: String(w.text ?? w.word ?? "").trim(),
+                    start: Number(w.start) || 0,
+                    end: Number(w.end) || 0,
+                    color: w.color || ""
+                  })).filter(w => w.text)
+                : []
+            };
+            return normCue;
+          });
+          proj.translation.sourceText = proj.cues.map(c => c.text).join(" ");
         }
         saveState();
         box.className = "notice success";
@@ -9034,6 +9255,7 @@
       syncBackendBadge();
       updateStorageMeter();
       navigate("dashboard");
+      checkBackendHealth({ silent: true });
     }
 
     if (document.readyState === "loading") {
