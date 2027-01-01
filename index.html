@@ -3619,7 +3619,7 @@
     };
 
     // Session-only video blob references (never stored in localStorage)
-    const MAX_CACHED_FILE_BYTES = 50 * 1024 * 1024; // 50 MB safe browser memory snapshot (larger files stream via original File handle)
+    const MAX_CACHED_FILE_BYTES = 15 * 1024 * 1024; // 15 MB safe mobile snapshot (1-2+ min / larger videos stream directly from original File handle)
     const ALLOWED_UPLOAD_EXTS = new Set([".mp4", ".mov", ".webm", ".m4v", ".mkv", ".ogv", ".ogg", ".avi", ".3gp", ".mp3", ".wav"]);
     const sessionMedia = {}; // projectId -> { url, file, cachedBlob, name, size, duration, width, height, type, codecHint, isRemote }
     const sessionRecordedBlobs = {}; // exportId -> Blob
@@ -4733,6 +4733,14 @@
     // =========================================================
     // 9. NEW PROJECT & VIDEO UPLOAD
     // =========================================================
+    function formatUrlFetchError(err) {
+      const msg = String(err?.message || err || "Unknown error");
+      if (/sign in to confirm you|not a bot|cookies/i.test(msg)) {
+        return "YouTube blocked this Railway cloud server with bot protection ('Sign in to confirm you're not a bot'). Fix: either download the video to your phone and upload it using 'Choose from Files App', or set SK_YT_DLP_COOKIES_B64 in Railway environment variables and redeploy.";
+      }
+      return `URL fetch failed: ${msg}`;
+    }
+
     function initUploadView() {
       populateLanguageSelect($("newProjSourceLang"), state.settings.defaultSourceLang);
       populateLanguageSelect($("newProjTargetLang"), state.settings.defaultTargetLang);
@@ -4784,7 +4792,7 @@
           navigate("workspace");
         } catch (err) {
           box.className = "notice error";
-          showBox(box, `URL fetch failed: ${err.message}`);
+          showBox(box, formatUrlFetchError(err));
         }
       });
 
@@ -5212,7 +5220,7 @@
       };
 
       if (!snap.notReadable) {
-        scheduleMetadataTimeout("upload", 6000, () => {
+        scheduleMetadataTimeout("upload", 12000, () => {
           if (!pendingUpload || pendingUpload.url !== url || pendingUpload.duration > 0) return;
           $("metaDuration").textContent = "Unavailable";
           if (!pendingUpload.width) $("metaRes").textContent = "Unavailable";
@@ -8449,7 +8457,7 @@
         revokeBlobUrlLater(oldBlobUrl);
 
         if (!snap.notReadable) {
-          scheduleMetadataTimeout("ws", 6000, () => {
+          scheduleMetadataTimeout("ws", 12000, () => {
             const cur = sessionMedia[proj.id];
             if (!cur || cur.url !== url || cur.duration > 0) return;
             cur.metadataTimedOut = true;
@@ -8610,7 +8618,7 @@
           renderWorkspaceView();
         } catch (err) {
           box.className = "notice error";
-          showBox(box, `URL fetch failed: ${err.message}`);
+          showBox(box, formatUrlFetchError(err));
         }
       });
 

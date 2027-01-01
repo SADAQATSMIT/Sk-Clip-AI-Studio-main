@@ -242,6 +242,19 @@ class UrlIngestRequest(BaseModel):
     url: str = Field(..., min_length=8, max_length=2000)
 
 
+def _build_yt_dlp_base_cmd(cookies_path: Optional[str]) -> List[str]:
+    cmd = ["yt-dlp"] if tool_available("yt-dlp") else ["python3", "-m", "yt_dlp"]
+    cmd += [
+        "--no-playlist",
+        "--max-filesize", f"{MAX_UPLOAD_BYTES // (1024 * 1024)}M",
+        "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
+        "--merge-output-format", "mp4",
+    ]
+    if cookies_path:
+        cmd += ["--cookies", cookies_path]
+    return cmd
+
+
 @app.post("/api/v1/media/from-url")
 def ingest_from_url(req: UrlIngestRequest) -> Dict[str, Any]:
     url = validate_public_url(req.url)
@@ -252,25 +265,60 @@ def ingest_from_url(req: UrlIngestRequest) -> Dict[str, Any]:
         )
     mid = f"m_{uuid.uuid4().hex[:12]}"
     out_tmpl = str(MEDIA_DIR / f"{mid}.%(ext)s")
-    cmd = ["yt-dlp"] if tool_available("yt-dlp") else ["python3", "-m", "yt_dlp"]
-    cmd += [
-        "--no-playlist",
-        "--max-filesize", f"{MAX_UPLOAD_BYTES // (1024 * 1024)}M",
-        "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
-        "--merge-output-format", "mp4",
-        "-o", out_tmpl,
-        "--print-json",
-        url,
-    ]
-    proc = run_cmd(cmd, timeout=300)
-    if proc.returncode != 0:
-        err = (proc.stderr or "Could not fetch video URL.").strip()[-400:]
-        raise HTTPException(status_code=422, detail=f"URL download failed (platform may restrict access or DRM is enabled): {err}")
+
+    temp_cookies_file: Optional[Path] = None
+    cookies_path: Optional[str] = None
+    env_cookies_file = os.getenv("SK_YT_DLP_COOKIES_FILE", "").strip()
+    env_cookies_b64 = os.getenv("SK_YT_DLP_COOKIES_B64", "").strip()
+    if env_cookies_file and Path(env_cookies_file).is_file():
+        cookies_path = env_cookies_file
+    elif env_cookies_b64:
+        import base64
+        try:
+            raw = base64.b64decode(env_cookies_b64)
+            fd, tmp_name = tempfile.mkstemp(prefix="yt_cookies_", suffix=".txt")
+            os.close(fd)
+            temp_cookies_file = Path(tmp_name)
+            temp_cookies_file.write_bytes(raw)
+            cookies_path = str(temp_cookies_file)
+        except Exception:
+            if temp_cookies_file:
+                temp_cookies_file.unlink(missing_ok=True)
+                temp_cookies_file = None
 
     try:
-        yt_meta = json.loads(proc.stdout.strip().splitlines()[-1])
-    except Exception:
-        yt_meta = {}
+        cmd = _build_yt_dlp_base_cmd(cookies_path) + ["-o", out_tmpl, "--print-json", url]
+        proc = run_cmd(cmd, timeout=300)
+        stderr_tail = (proc.stderr or "").strip()
+
+        # Retry once with mobile client extractor args if YouTube bot-check triggered without cookies
+        is_bot_check = "sign in to confirm you" in stderr_tail.lower() or "not a bot" in stderr_tail.lower()
+        if proc.returncode != 0 and is_bot_check and not cookies_path:
+            retry_cmd = _build_yt_dlp_base_cmd(None) + [
+                "--extractor-args", "youtube:player_client=android,tv_embedded",
+                "-o", out_tmpl, "--print-json", url,
+            ]
+            proc = run_cmd(retry_cmd, timeout=300)
+            stderr_tail = (proc.stderr or "").strip()
+            is_bot_check = "sign in to confirm you" in stderr_tail.lower() or "not a bot" in stderr_tail.lower()
+
+        if proc.returncode != 0:
+            if is_bot_check:
+                raise HTTPException(
+                    status_code=422,
+                    detail="YouTube blocked this cloud server IP ('Sign in to confirm you're not a bot'). Either download the video to your phone and upload it directly, or set SK_YT_DLP_COOKIES_B64 on Railway.",
+                )
+            err = (stderr_tail or "Could not fetch video URL.")[-400:]
+            raise HTTPException(status_code=422, detail=f"URL download failed (platform may restrict access or DRM is enabled): {err}")
+
+        try:
+            yt_meta = json.loads(proc.stdout.strip().splitlines()[-1])
+        except Exception:
+            yt_meta = {}
+    finally:
+        if temp_cookies_file:
+            temp_cookies_file.unlink(missing_ok=True)
+
     actual = media_path(mid)
     info = probe_media(actual) if tool_available("ffprobe") else {"size": actual.stat().st_size, "duration": float(yt_meta.get("duration") or 0)}
     thumb_path = MEDIA_DIR / f"{mid}.jpg"
